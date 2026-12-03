@@ -65,6 +65,34 @@ inline typename boost::movelib::detail::iterator_to_element_ptr<Iterator>::type
    return ::boost::movelib::iterator_to_raw_pointer(i.base());
 }
 
+/// @cond
+
+//Internal: the sort and merge algorithms run with a raw pointer when the iterator is
+//contiguous (see is_contiguous_iterator). Then the user iterator and the raw pointer of
+//the internal buffer are the same type, and the algorithms instantiate less functions.
+//
+//"first" converts the first position of a range that is not empty. The other positions
+//are obtained adding the distance to it, so the past-the-end iterator is never dereferenced.
+template<class Iterator, bool = is_contiguous_iterator<Iterator>::value>
+struct unwrap_contiguous_iterator
+{
+   typedef Iterator type;
+
+   BOOST_MOVE_FORCEINLINE static type first(const Iterator &i)
+   {  return i;  }
+};
+
+template<class Iterator>
+struct unwrap_contiguous_iterator<Iterator, true>
+{
+   typedef typename boost::movelib::detail::iterator_to_element_ptr<Iterator>::type type;
+
+   BOOST_MOVE_FORCEINLINE static type first(const Iterator &i)
+   {  return ::boost::movelib::iterator_to_raw_pointer(i);  }
+};
+
+/// @endcond
+
 }  //namespace movelib {
 }  //namespace boost {
 

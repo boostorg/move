@@ -53,6 +53,7 @@
 #include <boost/move/algo/detail/insertion_sort.hpp>
 #include <boost/move/algo/detail/heap_sort.hpp>
 #include <boost/move/detail/iterator_traits.hpp>
+#include <boost/move/detail/iterator_to_raw_pointer.hpp>
 #include <boost/move/detail/duo.hpp>
 
 #include <boost/move/adl_move_swap.hpp>
@@ -318,8 +319,13 @@ template<class Iter, class Compare>
 void pdqsort(Iter begin, Iter end, Compare comp)
 {
    if (begin == end) return;
-   typedef typename boost::movelib:: iter_size<Iter>::type size_type;
-   pdqsort_detail::pdqsort_loop<Iter, Compare>(begin, end, comp, pdqsort_detail::log2(size_type(end - begin)));
+   //A contiguous range is sorted through a raw pointer (see unwrap_contiguous_iterator)
+   typedef unwrap_contiguous_iterator<Iter>     unwrap_t;
+   typedef typename unwrap_t::type              unwrapped_it;
+   typedef typename boost::movelib:: iter_size<unwrapped_it>::type size_type;
+   size_type const len = size_type(end - begin);
+   unwrapped_it const ubegin = unwrap_t::first(begin);
+   pdqsort_detail::pdqsort_loop<unwrapped_it, Compare>(ubegin, ubegin + len, comp, pdqsort_detail::log2(len));
 }
 
 }  //namespace movelib {

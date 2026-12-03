@@ -15,6 +15,7 @@
 #include <boost/move/detail/config_begin.hpp>
 #include <boost/move/algo/detail/adaptive_sort_merge.hpp>
 #include <boost/move/detail/type_traits.hpp>
+#include <boost/move/detail/iterator_to_raw_pointer.hpp>
 #include <cassert>
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
@@ -428,24 +429,31 @@ void adaptive_merge_with_stack_buffer
 
 //Reduces the ranges to merge and then runs the merge with the stack buffer if
 //it is bigger than the supplied storage, and with the supplied storage otherwise.
+//
+//A contiguous range is merged through a raw pointer (see unwrap_contiguous_iterator).
 template<std::size_t StackBytes, class RandIt, class Compare>
 void adaptive_merge_dispatch
-   ( RandIt first, RandIt middle, RandIt last, Compare comp
+   ( RandIt first_in, RandIt middle_in, RandIt last_in, Compare comp
    , typename iterator_traits<RandIt>::value_type* uninitialized
    , typename iter_size<RandIt>::type uninitialized_len)
 {
-   typedef typename iter_size<RandIt>::type             size_type;
-   typedef typename iterator_traits<RandIt>::value_type value_type;
+   typedef unwrap_contiguous_iterator<RandIt>                  unwrap_t;
+   typedef typename unwrap_t::type                             unwrapped_it;
+   typedef typename iter_size<unwrapped_it>::type              size_type;
+   typedef typename iterator_traits<unwrapped_it>::value_type  value_type;
 
-   if (first == middle || middle == last){
+   if (first_in == middle_in || middle_in == last_in){
       return;
    }
+   unwrapped_it first = unwrap_t::first(first_in);
+   unwrapped_it const middle = first + size_type(middle_in - first_in);
+   unwrapped_it last = first + size_type(last_in - first_in);
 
    //Reduce the ranges to merge if possible. Binary searches are used instead of
    //linear scans because the whole point of the trim is to exploit ranges that
    //are already (nearly) in place, and those are exactly the ranges a linear
    //scan traverses completely.
-   RandIt first_high(middle);
+   unwrapped_it first_high(middle);
    --first_high;
    if (!comp(*middle, *first_high)){
       return;   //Both ranges are already in order

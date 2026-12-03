@@ -17,6 +17,7 @@
 #include <boost/move/algo/detail/adaptive_sort_merge.hpp>
 #include <boost/move/algo/detail/rotate.hpp>
 #include <boost/move/detail/type_traits.hpp>
+#include <boost/move/detail/iterator_to_raw_pointer.hpp>
 #include <cassert>
 
 #if defined(BOOST_CLANG) || (defined(BOOST_GCC) && (BOOST_GCC >= 40600))
@@ -655,20 +656,30 @@ void adaptive_sort_with_stack_buffer
 
 //Runs the sort with the stack buffer if it is bigger than the supplied
 //storage, and with the supplied storage otherwise.
+//
+//A contiguous range is sorted through a raw pointer (see unwrap_contiguous_iterator).
 template<std::size_t StackBytes, class RandIt, class RandRawIt, class Compare>
 void adaptive_sort_dispatch
-   ( RandIt first, typename iter_size<RandIt>::type const len, Compare comp
+   ( RandIt first_in, RandIt last_in, Compare comp
    , RandRawIt uninitialized, typename iter_size<RandIt>::type uninitialized_len)
 {
-   typedef typename iter_size<RandIt>::type             size_type;
-   typedef typename iterator_traits<RandIt>::value_type value_type;
+   typedef unwrap_contiguous_iterator<RandIt>                  unwrap_t;
+   typedef typename unwrap_t::type                             unwrapped_it;
+   typedef typename iter_size<unwrapped_it>::type              size_type;
+   typedef typename iterator_traits<unwrapped_it>::value_type  value_type;
+
+   if (first_in == last_in){
+      return;
+   }
+   unwrapped_it const first = unwrap_t::first(first_in);
+   size_type const len = size_type(last_in - first_in);
 
    if( StackBytes && sizeof(value_type) <= StackBytes
     && uninitialized_len < (stack_buffer_capacity<StackBytes, size_type, value_type>()) ){
       adaptive_sort_with_stack_buffer<StackBytes>(first, len, comp);
    }
    else{
-      adaptive_xbuf<value_type, RandRawIt, size_type> xbuf(uninitialized, uninitialized_len);
+      adaptive_xbuf<value_type, RandRawIt, size_type> xbuf(uninitialized, size_type(uninitialized_len));
       adaptive_sort_impl(first, len, comp, xbuf);
    }
 }
@@ -712,10 +723,9 @@ void adaptive_sort( RandIt first, RandIt last, Compare comp
                , RandRawIt uninitialized
                , typename iter_size<RandIt>::type uninitialized_len)
 {
-   typedef typename iter_size<RandIt>::type  size_type;
    ::boost::movelib::detail_adaptive::adaptive_sort_dispatch
       < ::boost::movelib::detail_adaptive::AdaptiveDefaultStackBytes>
-         (first, size_type(last - first), comp, uninitialized, uninitialized_len);
+         (first, last, comp, uninitialized, uninitialized_len);
 }
 
 //! <b>Effects</b>: Same as <tt>adaptive_sort(first, last, comp, (value_type*)0, 0u)</tt>,
@@ -744,9 +754,8 @@ void adaptive_sort( RandIt first, RandIt last, Compare comp
                , RandRawIt uninitialized
                , typename iter_size<RandIt>::type uninitialized_len)
 {
-   typedef typename iter_size<RandIt>::type  size_type;
    ::boost::movelib::detail_adaptive::adaptive_sort_dispatch<StackBytes>
-      (first, size_type(last - first), comp, uninitialized, uninitialized_len);
+      (first, last, comp, uninitialized, uninitialized_len);
 }
 
 //! <b>Effects</b>: Same as <tt>adaptive_sort&lt;StackBytes&gt;(first, last, comp, (value_type*)0, 0u)</tt>,

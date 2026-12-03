@@ -770,6 +770,21 @@ inline abstract_base::~abstract_base() {}
 struct derived_from_abstract : abstract_base
 {};
 
+struct explicit_from_int
+{
+   explicit explicit_from_int(int) {}
+};
+
+#if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+struct move_only
+{
+   move_only() {}
+   move_only(move_only&&) {}
+   private:
+   move_only(const move_only&);
+};
+#endif
+
 void test()
 {
    using boost::move_detail::is_convertible;
@@ -806,6 +821,17 @@ void test()
    BOOST_MOVE_STATIC_ASSERT(( is_convertible<derived_from_abstract&, const abstract_base&>::value));
    BOOST_MOVE_STATIC_ASSERT(( is_convertible<derived_from_abstract*, abstract_base*>::value));
    BOOST_MOVE_STATIC_ASSERT((!is_convertible<abstract_base*, derived_from_abstract*>::value));
+   //Explicit constructors are not used
+   BOOST_MOVE_STATIC_ASSERT((!is_convertible<int, explicit_from_int>::value));
+   BOOST_MOVE_STATIC_ASSERT(( is_convertible<int, const int&>::value));
+   #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   //A source that is not a reference is an rvalue
+   BOOST_MOVE_STATIC_ASSERT(( is_convertible<move_only, move_only>::value));
+   BOOST_MOVE_STATIC_ASSERT((!is_convertible<move_only&, move_only>::value));
+   BOOST_MOVE_STATIC_ASSERT((!is_convertible<int, int&>::value));
+   BOOST_MOVE_STATIC_ASSERT(( is_convertible<int, int&&>::value));
+   BOOST_MOVE_STATIC_ASSERT((!is_convertible<int&, int&&>::value));
+   #endif
 }
 
 }  //namespace is_convertible_test

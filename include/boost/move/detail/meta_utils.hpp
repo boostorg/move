@@ -265,6 +265,35 @@ struct has_pointer_type
 //////////////////////////////////////
 //           is_convertible
 //////////////////////////////////////
+
+//If the compiler has an intrinsic with the semantics of std::is_convertible
+//(void, array, function and abstract types included), only one class is
+//instantiated. It is used only if rvalue references are available, as the
+//C++03 implementation converts an lvalue.
+#if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+#  if defined(__has_builtin)
+#     if __has_builtin(__is_convertible)
+#        define BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC(T, U) __is_convertible(T, U)
+#     elif defined(__clang__) && __has_builtin(__is_convertible_to)
+#        define BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC(T, U) __is_convertible_to(T, U)
+#     endif
+#  elif defined(_MSC_VER) && (_MSC_VER >= 1920)
+#     define BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC(T, U) __is_convertible_to(T, U)
+#  endif
+#endif
+
+#if defined(BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC)
+
+template <class T, class U>
+struct is_convertible
+{
+   static const bool value = BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC(T, U);
+};
+
+#undef BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC
+
+#else //#if defined(BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC)
+
 #if defined(_MSC_VER) && (_MSC_VER >= 1400)
 
 //use intrinsic since in MSVC
@@ -401,6 +430,8 @@ template <class T, class U>
 struct is_convertible
    : is_convertible_void_filter<T, U>
 {};
+
+#endif   //#if defined(BOOST_MOVE_IS_CONVERTIBLE_INTRINSIC)
 
 
 template <class T, class U, bool IsSame = is_same<T, U>::value>

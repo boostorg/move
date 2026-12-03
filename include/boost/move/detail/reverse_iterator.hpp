@@ -160,9 +160,27 @@ class reverse_iterator
    It m_current;   // the wrapped iterator
 };
 
+//! The type that make_reverse_iterator returns for an Iterator: reverse_iterator<Iterator>,
+//! or It if Iterator is reverse_iterator<It>.
+template<class Iterator>
+struct make_reverse_iterator_type
+{  typedef reverse_iterator<Iterator> type;  };
+
+template<class It>
+struct make_reverse_iterator_type< reverse_iterator<It> >
+{  typedef It type;  };
+
 template< class Iterator >
 inline reverse_iterator<Iterator> make_reverse_iterator( Iterator i )
 {  return reverse_iterator<Iterator>(i);  }
+
+//! Reversing a reverse_iterator gives back the wrapped iterator, as
+//! reverse_iterator<reverse_iterator<It> >(r) is equivalent to r.base().
+//! The algorithms that reverse a range twice then instantiate the same
+//! functions that the forward algorithms instantiate.
+template< class It >
+inline It make_reverse_iterator( reverse_iterator<It> r )
+{  return r.base();  }
 
 } //namespace movelib {
 } //namespace boost {

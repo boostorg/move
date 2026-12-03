@@ -91,9 +91,22 @@ class inverse
       return m_comp(r, l);
    }
 
+   BOOST_MOVE_FORCEINLINE const Comp &get() const
+   {  return m_comp; }
+
    private:
    Comp m_comp;
 };
+
+//Inverts a comparison, but inverting an inverse<Comp> gives back Comp, so
+//the algorithms that reverse a range twice instantiate the forward functions.
+template<class Comp>
+BOOST_MOVE_FORCEINLINE inverse<Comp> make_inverse(Comp comp)
+{   return inverse<Comp>(comp);  }
+
+template<class Comp>
+BOOST_MOVE_FORCEINLINE Comp make_inverse(inverse<Comp> comp)
+{   return comp.get();  }
 
 /// @endcond
 

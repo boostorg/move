@@ -750,7 +750,7 @@ void stable_merge
          //sequences with the inverse comparison yields the reversed stable merge.
          merge_adaptive_ONsqrtN
             ( (make_reverse_iterator)(last), (make_reverse_iterator)(middle)
-            , (make_reverse_iterator)(first), inverse<Compare>(comp), xbuf.begin(), buffer_size);
+            , (make_reverse_iterator)(first), (make_inverse)(comp), xbuf.begin(), buffer_size);
       }
       xbuf.clear();
    }
@@ -1502,14 +1502,14 @@ void merge_blocks_right
    typedef typename iter_size<RandIt>::type size_type;
    merge_blocks_left
       ( (make_reverse_iterator)(key_first + needed_keys_count(n_block_a, n_block_b))
-      , inverse<KeyCompare>(key_comp)
+      , (make_inverse)(key_comp)
       , (make_reverse_iterator)(first + size_type((n_block_a+n_block_b)*l_block+l_irreg2))
       , l_block
       , l_irreg2
       , n_block_b
       , n_block_a
       , 0
-      , inverse<Compare>(comp), xbuf_used);
+      , (make_inverse)(comp), xbuf_used);
 }
 
 //////////////////////////////////
@@ -1651,16 +1651,18 @@ void op_merge_blocks_with_buf
    buffer = buf_first;
    buffer_end = buffer+l_irreg2;
 
-   reverse_iterator<RandItBuf> rbuf_beg(buffer_end);
-   RandIt dest = op_merge_blocks_with_irreg
-      ((make_reverse_iterator)(key_first + n_block_b + n_block_a), (make_reverse_iterator)(key_mid), inverse<KeyCompare>(key_comp)
+   //Reversing the returned iterators again gives the forward iterators
+   //(it is base() when they are reverse_iterator)
+   typename make_reverse_iterator_type<RandItBuf>::type rbuf_beg = (make_reverse_iterator)(buffer_end);
+   RandIt dest = (make_reverse_iterator)(op_merge_blocks_with_irreg
+      ((make_reverse_iterator)(key_first + n_block_b + n_block_a), (make_reverse_iterator)(key_mid), (make_inverse)(key_comp)
       , (make_reverse_iterator)(first_irr2), rbuf_beg, (make_reverse_iterator)(buffer), (make_reverse_iterator)(last_irr2)
       , l_block, n_block_left, 0, n_block_left
-      , inverse<Compare>(comp), true, op).base();
+      , (make_inverse)(comp), true, op));
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(dest, last_irr2, comp));
    BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_blocks_w_irg: ", len);
 
-   buffer_end = rbuf_beg.base();
+   buffer_end = (make_reverse_iterator)(rbuf_beg);
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT((dest-last1) == (buffer_end-buffer));
    op_merge_with_left_placed(is_range1_A ? first1 : last1, last1, dest, buffer, buffer_end, comp, op);
    BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_with_left_plc:", len);

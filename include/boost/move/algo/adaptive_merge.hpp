@@ -289,7 +289,7 @@ inline void adaptive_merge_rotation_merge
          //sequences with the inverse comparison yields the reversed stable merge.
          merge_adaptive_ONsqrtN
             ( (make_reverse_iterator)(last), (make_reverse_iterator)(middle)
-            , (make_reverse_iterator)(first), inverse<Compare>(comp), xbuf.begin(), cap);
+            , (make_reverse_iterator)(first), (make_inverse)(comp), xbuf.begin(), cap);
       }
       xbuf.clear();
    }

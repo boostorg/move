@@ -534,7 +534,7 @@ inline void op_merge_right
                 , (make_reverse_iterator)(last2)
                 , (make_reverse_iterator)(last1)
                 , (make_reverse_iterator)(first1)
-                , inverse<Compare>(comp), op);
+                , (make_inverse)(comp), op);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -861,7 +861,7 @@ inline void op_merge_with_left_placed
       ( (make_reverse_iterator)(r_last), (make_reverse_iterator)(r_first)
       , (make_reverse_iterator)(dest_last)
       , (make_reverse_iterator)(last), (make_reverse_iterator)(first)
-      , inverse<Compare>(comp), op);
+      , (make_inverse)(comp), op);
 }
 
 // @endcond

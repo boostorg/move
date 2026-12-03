@@ -555,9 +555,20 @@
                                                               ::boost::move_detail::is_pod<T>::value)
 #endif
 
+//Without rvalue references a type without move emulation is copied when it is moved,
+//so it is trivially move constructible and assignable if it is trivially copy constructible
+//and assignable. A type with move emulation has a move constructor and a move assignment
+//that are not trivial.
+#define BOOST_MOVE_NO_MOVE_EMULATION_AND(T, TRAIT)\
+   (!::boost::move_detail::has_move_emulation_enabled_impl<T>::value && (TRAIT))
+
 #ifdef BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
                                                             BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T))
+#elif defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
+                                                            (::boost::move_detail::is_pod<T>::value ||\
+                                                             BOOST_MOVE_NO_MOVE_EMULATION_AND(T, BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T))))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
                                                             ::boost::move_detail::is_pod<T>::value)
@@ -574,6 +585,10 @@
 #ifdef BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  (::boost::move_detail::is_move_assignable<T>::value &&\
                                                         BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T))
+#elif defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  (::boost::move_detail::is_move_assignable<T>::value &&\
+                                                        (::boost::move_detail::is_pod<T>::value ||\
+                                                         BOOST_MOVE_NO_MOVE_EMULATION_AND(T, BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T))))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  (::boost::move_detail::is_move_assignable<T>::value &&\
                                                         ::boost::move_detail::is_pod<T>::value)

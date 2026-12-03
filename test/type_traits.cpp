@@ -152,6 +152,9 @@ void test()
    //boost_move_type
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_constructible<boost_move_type>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_assignable<boost_move_type>::value));
+   //The move constructor and assignment are not trivial, also with move emulation
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_move_constructible<boost_move_type>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_move_assignable<boost_move_type>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_copy_constructible<boost_move_type>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_copy_assignable<boost_move_type>::value));
    //POD
@@ -184,10 +187,13 @@ void test()
    #if defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_destructible<trivial_but_not_pod>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR)
+   //Without rvalue references a move is a copy, so the copy intrinsics are used
+   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR) ||\
+       (defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && defined(BOOST_MOVE_HAS_TRIVIAL_COPY))
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_move_constructible<trivial_but_not_pod>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN)
+   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN) ||\
+       (defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && defined(BOOST_MOVE_HAS_TRIVIAL_ASSIGN))
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_move_assignable<trivial_but_not_pod>::value));
    #endif
    #if defined(BOOST_MOVE_HAS_NOTHROW_COPY)

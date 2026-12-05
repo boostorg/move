@@ -53,6 +53,14 @@ inline T* memmove_range(const T* f, const T* l, T* r)
    return r + n;
 }
 
+template<class T>
+inline T* memmove_range_backward(const T* f, const T* l, T* r)
+{
+   T* const d = r - (l - f);
+   ::boost::move_detail::memmove_range<T>(f, l, d);
+   return d;
+}
+
 }  //namespace move_detail {
 
 /// @endcond
@@ -85,6 +93,16 @@ inline T* memmove_range(const T* f, const T* l, T* r)
       return result;
    }
 
+   /// @cond
+
+   template<class T>
+   inline typename ::boost::move_detail::enable_if_c
+      < ::boost::move_detail::is_memmove_move_assignable<T>::value, T*>::type
+      move(T* f, T* l, T* result)
+   {  return ::boost::move_detail::memmove_range<T>(f, l, result);  }
+
+   /// @endcond
+
    //////////////////////////////////////////////////////////////////////////////
    //
    //                               move_backward
@@ -111,6 +129,16 @@ inline T* memmove_range(const T* f, const T* l, T* r)
       }
       return result;
    }
+
+   /// @cond
+
+   template<class T>
+   inline typename ::boost::move_detail::enable_if_c
+      < ::boost::move_detail::is_memmove_move_assignable<T>::value, T*>::type
+      move_backward(T* f, T* l, T* result)
+   {  return ::boost::move_detail::memmove_range_backward<T>(f, l, result);  }
+
+   /// @endcond
 
 #else
 

@@ -1635,6 +1635,7 @@ struct is_trivially_move_assignable
 //    is_memmove_copy_assignable
 //    is_memmove_copy_constructible
 //    is_memmove_move_constructible
+//    is_memmove_move_assignable
 //////////////////////////////////////
 //Ranges of trivially copyable or movable types can be copied or moved with memmove,
 //as std::copy does (not volatile types: memmove can not be used with them)
@@ -1656,6 +1657,13 @@ template<class T>
 struct is_memmove_move_constructible
 {
    static const bool value = is_trivially_move_constructible<T>::value &&
+                             is_same<T, typename remove_cv<T>::type>::value;
+};
+
+template<class T>
+struct is_memmove_move_assignable
+{
+   static const bool value = is_trivially_move_assignable<T>::value &&
                              is_same<T, typename remove_cv<T>::type>::value;
 };
 

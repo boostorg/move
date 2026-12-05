@@ -113,6 +113,34 @@ void test_move()
    BOOST_TEST(v[0].moved());
    BOOST_TEST(v2.size() == 10u);
    BOOST_TEST(!v2[0].moved());
+
+   //Pointers to trivially move assignable types use memmove (not volatile, not movable
+   //and not assignable types)
+   BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_memmove_move_assignable<int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_assignable<volatile int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_assignable<movable>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_assignable<not_assignable>::value));
+   int src[5] = { 1, 2, 3, 4, 5 };
+   int dst[5] = { 0, 0, 0, 0, 0 };
+   BOOST_TEST(boost::move(&src[0], &src[0] + 5, &dst[0]) == &dst[0] + 5);
+   for (int i = 0; i != 5; ++i)
+      BOOST_TEST(dst[i] == i + 1);
+   BOOST_TEST(boost::move(&src[0], &src[0], &dst[0]) == &dst[0]);
+
+   //Overlapping ranges, destination before the source
+   BOOST_TEST(boost::move(&src[0] + 1, &src[0] + 5, &src[0]) == &src[0] + 4);
+   BOOST_TEST(src[0] == 2);
+   BOOST_TEST(src[3] == 5);
+   BOOST_TEST(src[4] == 5);
+
+   //Pointers to a movable type: the elements are move assigned
+   movable msrc[3];
+   movable mdst[3];
+   BOOST_TEST(boost::move(&msrc[0], &msrc[0] + 3, &mdst[0]) == &mdst[0] + 3);
+   for (int i = 0; i != 3; ++i){
+      BOOST_TEST(msrc[i].moved());
+      BOOST_TEST(!mdst[i].moved());
+   }
 }
 
 ////////////////////////////////
@@ -130,6 +158,29 @@ void test_move_backward()
    BOOST_TEST(v2[1].moved());
    BOOST_TEST(v.size() == 10u);
    BOOST_TEST(!v[1].moved());
+
+   //Pointers to trivially move assignable types use memmove
+   int src[5] = { 1, 2, 3, 4, 5 };
+   int dst[5] = { 0, 0, 0, 0, 0 };
+   BOOST_TEST(boost::move_backward(&src[0], &src[0] + 5, &dst[0] + 5) == &dst[0]);
+   for (int i = 0; i != 5; ++i)
+      BOOST_TEST(dst[i] == i + 1);
+   BOOST_TEST(boost::move_backward(&src[0], &src[0], &dst[0] + 5) == &dst[0] + 5);
+
+   //Overlapping ranges, destination after the source
+   BOOST_TEST(boost::move_backward(&src[0], &src[0] + 4, &src[0] + 5) == &src[0] + 1);
+   BOOST_TEST(src[0] == 1);
+   BOOST_TEST(src[1] == 1);
+   BOOST_TEST(src[4] == 4);
+
+   //Pointers to a movable type: the elements are move assigned
+   movable msrc[3];
+   movable mdst[3];
+   BOOST_TEST(boost::move_backward(&msrc[0], &msrc[0] + 3, &mdst[0] + 3) == &mdst[0]);
+   for (int i = 0; i != 3; ++i){
+      BOOST_TEST(msrc[i].moved());
+      BOOST_TEST(!mdst[i].moved());
+   }
 }
 
 ////////////////////////////////

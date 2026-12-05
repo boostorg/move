@@ -103,36 +103,14 @@ inline typename enable_if_c<is_memmove_copy_constructible<T>::value, T*>::type
 
 /// @cond
 
-namespace move_detail {
-
-template
-<typename I,   // I models InputIterator
-typename F>   // F models ForwardIterator
-inline F uninitialized_move_move_iterator(I f, I l, F r
-//                             ,typename ::boost::move_detail::enable_if< has_move_emulation_enabled<typename I::value_type> >::type* = 0
-)
-{
-   return ::boost::uninitialized_move(f, l, r);
-}
-/*
-template
-<typename I,   // I models InputIterator
-typename F>   // F models ForwardIterator
-F uninitialized_move_move_iterator(I f, I l, F r,
-                                   typename ::boost::move_detail::disable_if< has_move_emulation_enabled<typename I::value_type> >::type* = BOOST_NULLPTR)
-{
-   return std::uninitialized_copy(f.base(), l.base(), r);
-}
-*/
-}  //namespace move_detail {
-
+//Move iterators are unwrapped so that pointers to trivially movable types use memmove
 template
 <typename I,   // I models InputIterator
 typename F>   // F models ForwardIterator
 inline F uninitialized_copy_or_move(I f, I l, F r,
                              typename ::boost::move_detail::enable_if< move_detail::is_move_iterator<I> >::type* = BOOST_NULLPTR)
 {
-   return ::boost::move_detail::uninitialized_move_move_iterator(f, l, r);
+   return ::boost::uninitialized_move(f.base(), l.base(), r);
 }
 
 /// @endcond
@@ -145,37 +123,14 @@ inline F uninitialized_copy_or_move(I f, I l, F r,
 
 /// @cond
 
-namespace move_detail {
-
-template
-<typename I,   // I models InputIterator
-typename F>   // F models ForwardIterator
-inline F move_move_iterator(I f, I l, F r
-//                             ,typename ::boost::move_detail::enable_if< has_move_emulation_enabled<typename I::value_type> >::type* = 0
-)
-{
-   return ::boost::move(f, l, r);
-}
-/*
-template
-<typename I,   // I models InputIterator
-typename F>   // F models ForwardIterator
-F move_move_iterator(I f, I l, F r,
-                                   typename ::boost::move_detail::disable_if< has_move_emulation_enabled<typename I::value_type> >::type* = BOOST_NULLPTR)
-{
-   return std::copy(f.base(), l.base(), r);
-}
-*/
-
-}  //namespace move_detail {
-
+//Move iterators are unwrapped so that pointers to trivially movable types use memmove
 template
 <typename I,   // I models InputIterator
 typename F>   // F models ForwardIterator
 inline F copy_or_move(I f, I l, F r,
                              typename ::boost::move_detail::enable_if< move_detail::is_move_iterator<I> >::type* = BOOST_NULLPTR)
 {
-   return ::boost::move_detail::move_move_iterator(f, l, r);
+   return ::boost::move(f.base(), l.base(), r);
 }
 
 /// @endcond

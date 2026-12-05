@@ -214,6 +214,21 @@ void test_copy_or_move()
    bc::vector<int> vsrc(&src[0], &src[0] + 5), vdst(5);
    BOOST_TEST(boost::copy_or_move(vsrc.begin(), vsrc.end(), vdst.begin()) == vdst.end());
    BOOST_TEST(vdst[4] == 5);
+
+   //Move iterators are unwrapped: pointers to trivially movable types use memmove
+   int dst3[5] = { 0, 0, 0, 0, 0 };
+   BOOST_TEST(boost::copy_or_move(boost::make_move_iterator(&src[0]), boost::make_move_iterator(&src[0] + 5), &dst3[0]) == &dst3[0] + 5);
+   BOOST_TEST(dst3[0] == 1);
+   BOOST_TEST(dst3[4] == 5);
+
+   //Move iterators to a movable type: the elements are move assigned
+   movable msrc[3];
+   movable mdst[3];
+   BOOST_TEST(boost::copy_or_move(boost::make_move_iterator(&msrc[0]), boost::make_move_iterator(&msrc[0] + 3), &mdst[0]) == &mdst[0] + 3);
+   for (int i = 0; i != 3; ++i){
+      BOOST_TEST(msrc[i].moved());
+      BOOST_TEST(!mdst[i].moved());
+   }
 }
 
 ////////////////////////////////

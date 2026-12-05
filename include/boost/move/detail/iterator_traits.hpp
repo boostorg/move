@@ -78,6 +78,7 @@ struct type_tag {};
 #define BOOST_MOVE_ITER_DETAIL_HAS_MEMBER_TYPE(NAME)   template<class T>   struct has_##NAME   {      template<class U> static yes_type test(type_tag<typename U::NAME>*);      template<class U> static no_type  test(...);      static const bool value = sizeof(test<T>(BOOST_NULLPTR)) == sizeof(yes_type);   };//
 
 BOOST_MOVE_ITER_DETAIL_HAS_MEMBER_TYPE(value_type)
+BOOST_MOVE_ITER_DETAIL_HAS_MEMBER_TYPE(difference_type)
 BOOST_MOVE_ITER_DETAIL_HAS_MEMBER_TYPE(pointer)
 BOOST_MOVE_ITER_DETAIL_HAS_MEMBER_TYPE(reference)
 BOOST_MOVE_ITER_DETAIL_HAS_MEMBER_TYPE(iterator_category)
@@ -88,17 +89,51 @@ BOOST_MOVE_ITER_DETAIL_HAS_MEMBER_TYPE(iterator_concept)
 //An iterator without member types (e.g. C++20 std::common_iterator) obtains them from
 //a std::iterator_traits specialization. The header that defines that specialization
 //also defines std::iterator_traits, so the forward declaration is complete when used.
-template<class Iterator, bool = has_value_type<Iterator>::value>
+//
+//The traits are SFINAE-friendly
+template<class Iterator, bool = ::boost::move_detail::is_class_or_union<Iterator>::value>
+struct std_iter_traits
+   : std::iterator_traits<Iterator>
+{};
+
+template<class Iterator>
+struct std_iter_traits<Iterator, false>
+{};
+
+template<class Iterator, bool = has_difference_type<std_iter_traits<Iterator> >::value>
+struct std_iter_difference
+{
+   typedef typename std_iter_traits<Iterator>::difference_type type;
+};
+
+template<class Iterator>
+struct std_iter_difference<Iterator, false>
+{};
+
+template<class Iterator, bool = has_iterator_category<std_iter_traits<Iterator> >::value>
+struct std_iter_category
+{
+   typedef typename std_iter_traits<Iterator>::iterator_category type;
+};
+
+template<class Iterator>
+struct std_iter_category<Iterator, false>
+{};
+
+template<class Iterator, bool = has_value_type<Iterator>::value, bool = has_difference_type<Iterator>::value>
 struct iter_difference_impl
 {
    typedef typename Iterator::difference_type type;
 };
 
+template<class Iterator, bool HasDifferenceType>
+struct iter_difference_impl<Iterator, false, HasDifferenceType>
+   : std_iter_difference<Iterator>
+{};
+
 template<class Iterator>
-struct iter_difference_impl<Iterator, false>
-{
-   typedef typename std::iterator_traits<Iterator>::difference_type type;
-};
+struct iter_difference_impl<Iterator, true, false>
+{};
 
 template<class Iterator, bool = has_value_type<Iterator>::value>
 struct iter_value_impl
@@ -144,17 +179,20 @@ struct iter_value_impl<Iterator, false>
 
 #endif
 
-template<class Iterator, bool = has_value_type<Iterator>::value>
+template<class Iterator, bool = has_value_type<Iterator>::value, bool = has_iterator_category<Iterator>::value>
 struct iter_category_impl
 {
    typedef typename Iterator::iterator_category type;
 };
 
+template<class Iterator, bool HasIteratorCategory>
+struct iter_category_impl<Iterator, false, HasIteratorCategory>
+   : std_iter_category<Iterator>
+{};
+
 template<class Iterator>
-struct iter_category_impl<Iterator, false>
-{
-   typedef typename std::iterator_traits<Iterator>::iterator_category type;
-};
+struct iter_category_impl<Iterator, true, false>
+{};
 
 //C++20: "pointer" is void if Iterator does not define it
 template<class Iterator, bool = has_pointer<Iterator>::value>
@@ -186,7 +224,8 @@ struct iter_reference<Iterator, false>
    #endif
 };
 
-template<class Iterator, bool = has_value_type<Iterator>::value>
+template<class Iterator, bool = has_value_type<Iterator>::value
+        , bool = has_difference_type<Iterator>::value && has_iterator_category<Iterator>::value>
 struct iterator_traits_impl
 {
    typedef typename Iterator::difference_type            difference_type;
@@ -196,9 +235,14 @@ struct iterator_traits_impl
    typedef typename Iterator::iterator_category          iterator_category;
 };
 
+template<class Iterator, bool IsIterator>
+struct iterator_traits_impl<Iterator, false, IsIterator>
+   : std_iter_traits<Iterator>
+{};
+
+//A value_type, but no difference_type or iterator_category: not an iterator
 template<class Iterator>
-struct iterator_traits_impl<Iterator, false>
-   : std::iterator_traits<Iterator>
+struct iterator_traits_impl<Iterator, true, false>
 {};
 
 //ITER_CONCEPT(Iterator): Iterator::iterator_concept if defined,

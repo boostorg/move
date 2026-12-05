@@ -33,6 +33,7 @@ struct cxx20_style_iterator
 #include <list>
 #include <string>
 #include <iterator>
+#include <memory>
 
 //Iterators that use boost::movelib::contiguous_iterator_tag (detected in any standard mode)
 struct boost_tag_concept_iterator
@@ -113,28 +114,61 @@ struct deref_only_iterator
    const int &operator*() const;
 };
 
-//Value is true if iter_value<T> has a "type" member
-template<class T>
-struct has_iter_value_type
+//Value is true if Trait has a "type" member
+template<class Trait>
+struct has_type
 {
-   template<class U> static char test(typename boost::movelib::iter_value<U>::type*);
+   template<class U> static char test(typename U::type*);
    template<class U> static int  test(...);
-   static const bool value = sizeof(test<T>(0)) == sizeof(char);
+   static const bool value = sizeof(test<Trait>(0)) == sizeof(char);
 };
 
-//iter_value of a type that is not an iterator has no "type" member, so a deduction
-//guide like vector(InputIterator, InputIterator) is discarded for vector(5, 3)
-void test_iter_value_sfinae()
+//A class with a value_type that is not an iterator (for example an allocator)
+struct value_type_only
 {
-   BOOST_MOVE_STATIC_ASSERT(!has_iter_value_type<int>::value);
-   BOOST_MOVE_STATIC_ASSERT(!has_iter_value_type<no_member_types_iterator>::value);
-   BOOST_MOVE_STATIC_ASSERT(has_iter_value_type<int*>::value);
+   typedef int             value_type;
+   typedef std::ptrdiff_t  difference_type;
+};
+
+//iterator_traits, iter_value, iter_category and iter_difference of a type that is not
+//an iterator have no members, so an overload or a deduction guide that uses them is
+//discarded (for example vector(InputIterator, InputIterator) for vector(5, 3))
+void test_iterator_traits_sfinae()
+{
+   using boost::movelib::iterator_traits;
+   using boost::movelib::iter_detail::has_value_type;
+   using boost::movelib::iter_detail::has_difference_type;
+   using boost::movelib::iter_detail::has_iterator_category;
+
+   BOOST_MOVE_STATIC_ASSERT(!has_type<boost::movelib::iter_value<int> >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_type<boost::movelib::iter_value<no_member_types_iterator> >::value);
+   BOOST_MOVE_STATIC_ASSERT(has_type<boost::movelib::iter_value<int*> >::value);
    BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::iter_value<cxx20_style_iterator>::type, int>::value));
    #if !defined(BOOST_NO_CXX11_DECLTYPE) && !defined(BOOST_NO_SFINAE_EXPR)
    BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::iter_value<deref_only_iterator>::type, int>::value));
    #else
-   BOOST_MOVE_STATIC_ASSERT(!has_iter_value_type<deref_only_iterator>::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_type<boost::movelib::iter_value<deref_only_iterator> >::value);
    #endif
+
+   BOOST_MOVE_STATIC_ASSERT(!has_value_type<iterator_traits<value_type_only> >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_difference_type<iterator_traits<value_type_only> >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_iterator_category<iterator_traits<value_type_only> >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_type<boost::movelib::iter_category<value_type_only> >::value);
+   BOOST_MOVE_STATIC_ASSERT(has_type<boost::movelib::iter_difference<value_type_only> >::value);
+
+   BOOST_MOVE_STATIC_ASSERT(!has_value_type<iterator_traits<std::allocator<int> > >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_iterator_category<iterator_traits<std::allocator<int> > >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_iterator_category<iterator_traits<std::vector<int> > >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_type<boost::movelib::iter_category<std::vector<int> > >::value);
+
+   BOOST_MOVE_STATIC_ASSERT(!has_iterator_category<iterator_traits<int> >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_type<boost::movelib::iter_category<int> >::value);
+   BOOST_MOVE_STATIC_ASSERT(!has_type<boost::movelib::iter_difference<int> >::value);
+
+   BOOST_MOVE_STATIC_ASSERT(has_iterator_category<iterator_traits<cxx20_style_iterator> >::value);
+   BOOST_MOVE_STATIC_ASSERT(has_type<boost::movelib::iter_category<cxx20_style_iterator> >::value);
+   BOOST_MOVE_STATIC_ASSERT(has_type<boost::movelib::iter_difference<cxx20_style_iterator> >::value);
+   BOOST_MOVE_STATIC_ASSERT(has_iterator_category<iterator_traits<std::list<int>::iterator> >::value);
 }
 
 int main()
@@ -196,7 +230,7 @@ int main()
    BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<contiguous_category_iterator>::value);
    #endif
 
-   test_iter_value_sfinae();
+   test_iterator_traits_sfinae();
 
    return 0;
 }

@@ -800,21 +800,16 @@ Unsigned calculate_total_combined(Unsigned const len, Unsigned const l_prev_merg
    return l_total_combined;
 }
 
-template<class RandItKeys, class KeyCompare, class SizeType, class XBuf>
+template<class SizeType>
 void combine_params
-   ( RandItKeys const keys
-   , KeyCompare key_comp
-   , SizeType l_combined
+   ( SizeType l_combined
    , SizeType const l_prev_merged
    , SizeType const l_block
-   , XBuf & xbuf
    //Output
    , SizeType &n_block_a
    , SizeType &n_block_b
    , SizeType &l_irreg1
-   , SizeType &l_irreg2
-   //Options
-   , bool do_initialize_keys = true)
+   , SizeType &l_irreg2)
 {
    typedef SizeType   size_type;
 
@@ -826,11 +821,6 @@ void combine_params
    n_block_a = l_prev_merged/l_block;
    n_block_b = size_type(n_reg_block - n_block_a);
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(n_reg_block>=n_block_a);
-
-   //Key initialization
-   if (do_initialize_keys) {
-      initialize_keys(keys, keys + needed_keys_count(n_block_a, n_block_b), key_comp, xbuf);
-   }
 }
 
 

@@ -52,9 +52,9 @@ inline void adaptive_merge_combine_blocks_with_keys
    boost::movelib::ignore(len);
 
    size_type n_block_a, n_block_b, l_irreg1, l_irreg2;
-   combine_params( keys, key_comp, l_combine
-                 , l_combine1, l_block, xbuf
+   combine_params( l_combine, l_combine1, l_block
                  , n_block_a, n_block_b, l_irreg1, l_irreg2);   //Outputs
+   initialize_keys(keys, keys + needed_keys_count(n_block_a, n_block_b), key_comp, xbuf);
    if(xbuf_used){
       op_merge_blocks_with_buf
          ( keys, key_comp, first_data, l_block, l_irreg1, n_block_a, n_block_b
@@ -127,9 +127,9 @@ inline void adaptive_merge_combine_blocks( RandIt first
       }
       size_type *const uint_keys = xbuf.template aligned_trailing<size_type>(l_block);
       size_type n_block_a, n_block_b, l_irreg1, l_irreg2;
-      combine_params( uint_keys, less(), l_combine
-                     , l_combine1, l_block, xbuf
-                     , n_block_a, n_block_b, l_irreg1, l_irreg2, true);   //Outputs
+      combine_params( l_combine, l_combine1, l_block
+                    , n_block_a, n_block_b, l_irreg1, l_irreg2);   //Outputs
+      initialize_keys(uint_keys, uint_keys + needed_keys_count(n_block_a, n_block_b), less(), xbuf);
       BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   A combine: ", len);
       assert(xbuf.size() >= l_block);
       op_merge_blocks_with_buf

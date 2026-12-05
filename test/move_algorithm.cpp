@@ -220,6 +220,41 @@ void test_uninitialized_copy_or_move()
 ////////////////////////////////
 void test_uninitialized_move()
 {
+   //Pointers to trivially movable types use memmove (not volatile and not movable types)
+   BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_memmove_move_constructible<int>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_memmove_move_constructible<not_assignable>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_constructible<volatile int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_constructible<movable>::value));
+   {
+      int isrc[4] = { 1, 2, 3, 4 };
+      int idst[4] = { 0, 0, 0, 0 };
+      BOOST_TEST(boost::uninitialized_move(&isrc[0], &isrc[0] + 4, &idst[0]) == &idst[0] + 4);
+      BOOST_TEST(idst[0] == 1);
+      BOOST_TEST(idst[3] == 4);
+      BOOST_TEST(boost::uninitialized_move(&isrc[0], &isrc[0], &idst[0]) == &idst[0]);
+
+      //Trivially movable, but not assignable
+      not_assignable cm[2] = { { 5 }, { 6 } };
+      typedef boost::move_detail::aligned_storage<sizeof(not_assignable) * 2>::type storage_t;
+      storage_t storage;
+      not_assignable *const cmdst = static_cast<not_assignable*>(static_cast<void*>(&storage));
+      BOOST_TEST(boost::uninitialized_move(&cm[0], &cm[0] + 2, cmdst) == cmdst + 2);
+      BOOST_TEST(cmdst[0].v == 5);
+      BOOST_TEST(cmdst[1].v == 6);
+
+      //Pointers to a movable type: the elements are move constructed
+      movable msrc[3];
+      typedef boost::move_detail::aligned_storage<sizeof(movable) * 3>::type mstorage_t;
+      mstorage_t mstorage;
+      movable *const mdst = static_cast<movable*>(static_cast<void*>(&mstorage));
+      BOOST_TEST(boost::uninitialized_move(&msrc[0], &msrc[0] + 3, mdst) == mdst + 3);
+      for (int i = 0; i != 3; ++i){
+         BOOST_TEST(msrc[i].moved());
+         BOOST_TEST(!mdst[i].moved());
+         mdst[i].~movable();
+      }
+   }
+
    //The destination value_type is constructed, not the source value_type
    int src[4] = { 1, 2, 3, 4 };
    double ddst[4] = { 0., 0., 0., 0. };

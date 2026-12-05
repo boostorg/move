@@ -29,11 +29,33 @@
 #include <boost/move/detail/iterator_to_raw_pointer.hpp>
 #include <boost/move/detail/addressof.hpp>
 #include <boost/move/detail/placement_new.hpp>
+#include <boost/move/detail/type_traits.hpp>
+#include <cstring>   //memmove
 #if defined(BOOST_MOVE_USE_STANDARD_LIBRARY_MOVE)
 #include <algorithm>
 #endif
 
 namespace boost {
+
+/// @cond
+
+namespace move_detail {
+
+template<class T>
+inline T* memmove_range(const T* f, const T* l, T* r)
+{
+   const std::size_t n = static_cast<std::size_t>(l - f);
+   if (n){
+      //void pointers: T can be trivially copyable but not trivially assignable
+      //(uninitialized copy), which some compilers warn about (-Wclass-memaccess)
+      std::memmove(static_cast<void*>(r), static_cast<const void*>(f), n*sizeof(T));
+   }
+   return r + n;
+}
+
+}  //namespace move_detail {
+
+/// @endcond
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -113,11 +135,7 @@ namespace boost {
 template
    <typename I, // I models InputIterator
     typename F> // F models ForwardIterator
-F uninitialized_move(I f, I l, F r
-   /// @cond
-//   ,typename ::boost::move_detail::enable_if<has_move_emulation_enabled<typename boost::movelib::iterator_traits<I>::value_type> >::type* = 0
-   /// @endcond
-   )
+F uninitialized_move(I f, I l, F r)
 {
    typedef typename boost::movelib::iterator_traits<F>::value_type value_type;
 
@@ -140,16 +158,13 @@ F uninitialized_move(I f, I l, F r
 }
 
 /// @cond
-/*
-template
-   <typename I,   // I models InputIterator
-    typename F>   // F models ForwardIterator
-F uninitialized_move(I f, I l, F r,
-   typename ::boost::move_detail::disable_if<has_move_emulation_enabled<typename boost::movelib::iterator_traits<I>::value_type> >::type* = BOOST_NULLPTR)
-{
-   return std::uninitialized_copy(f, l, r);
-}
-*/
+
+template<class T>
+inline typename ::boost::move_detail::enable_if_c
+   < ::boost::move_detail::is_memmove_move_constructible<T>::value, T*>::type
+   uninitialized_move(T* f, T* l, T* r)
+{  return ::boost::move_detail::memmove_range<T>(f, l, r);  }
+
 
 /// @endcond
 

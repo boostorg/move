@@ -32,7 +32,6 @@
 #include <boost/move/detail/addressof.hpp>
 #include <boost/move/detail/type_traits.hpp>
 #include <boost/move/detail/placement_new.hpp>
-#include <cstring>   //memmove
 
 namespace boost {
 
@@ -42,33 +41,6 @@ namespace move_detail {
 
 //Copy and uninitialized copy loops, so that <algorithm> and <memory> are not needed.
 //Pointers to trivially copyable types are copied with memmove, as std::copy does.
-//(not volatile types: memmove can not be used with them)
-template<class T>
-struct is_memmove_copy_assignable
-{
-   static const bool value = is_trivially_copy_assignable<T>::value &&
-                             is_same<T, typename remove_cv<T>::type>::value;
-};
-
-template<class T>
-struct is_memmove_copy_constructible
-{
-   static const bool value = is_trivially_copy_constructible<T>::value &&
-                             is_same<T, typename remove_cv<T>::type>::value;
-};
-
-template<class T>
-inline T* memmove_range(const T* f, const T* l, T* r)
-{
-   const std::size_t n = static_cast<std::size_t>(l - f);
-   if (n){
-      //void pointers: T can be trivially copyable but not trivially assignable
-      //(uninitialized copy), which some compilers warn about (-Wclass-memaccess)
-      std::memmove(static_cast<void*>(r), static_cast<const void*>(f), n*sizeof(T));
-   }
-   return r + n;
-}
-
 template<class I, class F>
 inline F copy_range(I f, I l, F r)
 {

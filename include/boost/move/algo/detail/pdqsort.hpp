@@ -78,14 +78,7 @@ namespace pdqsort_detail {
 
         // When we detect an already sorted partition, attempt an insertion sort that allows this
         // amount of element moves before giving up.
-        partial_insertion_sort_limit = 8,
-
-        // Must be multiple of 8 due to loop unrolling, and < 256 to fit in unsigned char.
-        block_size = 64,
-
-        // Cacheline size, assumes power of two.
-        cacheline_size = 64
-
+        partial_insertion_sort_limit = 8
     };
 
     // Returns floor(log2(n)), assumes n > 0.

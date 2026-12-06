@@ -1052,6 +1052,21 @@ Special thanks to:
 
 [section:release_notes Release Notes]
 
+[section:release_notes_boost_1_94 Boost 1.94 Release]
+
+*  `boost::move`, `boost::move_backward` and `boost::uninitialized_move` use `memmove` for ranges of
+   pointers to trivially movable types, as the standard library algorithms do. `boost::copy_or_move` and
+   `boost::uninitialized_copy_or_move` also use it through `move_iterator`. The adaptive algorithms also
+   use it when they sort or merge contiguous ranges.
+*  Reduced template instantiations of `adaptive_sort`, `adaptive_merge` and `pdqsort`: contiguous
+   iterators are processed as raw pointers, and internal helpers depend on fewer template parameters.
+
+*  Fixed bugs:
+   *  `boost::copy_or_move` overwrote members of a derived class placed in the tail padding of a base
+      class subobject when it copied one element with `memmove` (Itanium C++ ABI only).
+
+[endsect]
+
 [section:release_notes_boost_1_93 Boost 1.93 Release]
 
 *  Fixed stability bugs both in adaptive_merge and adaptive_sort.

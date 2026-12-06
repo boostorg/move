@@ -54,11 +54,40 @@ inline T* memmove_range(const T* f, const T* l, T* r)
    return r + n;
 }
 
+//Assignment of ranges with memmove. A range of one element can be a base class
+//subobject whose tail padding holds members of the derived class: memmove would
+//overwrite them, so that element is assigned (as libstdc++ does, GCC PR 108846).
+//A range of two or more elements is an array, whose elements are complete objects.
 template<class T>
-inline T* memmove_range_backward(const T* f, const T* l, T* r)
+inline T* memmove_copy_assign(const T* f, const T* l, T* r)
+{
+   if (BOOST_UNLIKELY(l - f == 1)){
+      *r = *f;
+      return r + 1;
+   }
+   return ::boost::move_detail::memmove_range<T>(f, l, r);
+}
+
+template<class T>
+inline T* memmove_move_assign(T* f, T* l, T* r)
+{
+   if (BOOST_UNLIKELY(l - f == 1)){
+      *r = ::boost::move(*f);
+      return r + 1;
+   }
+   return ::boost::move_detail::memmove_range<T>(f, l, r);
+}
+
+template<class T>
+inline T* memmove_move_assign_backward(T* f, T* l, T* r)
 {
    T* const d = r - (l - f);
-   ::boost::move_detail::memmove_range<T>(f, l, d);
+   if (BOOST_UNLIKELY(l - f == 1)){
+      *d = ::boost::move(*f);
+   }
+   else{
+      ::boost::move_detail::memmove_range<T>(f, l, d);
+   }
    return d;
 }
 
@@ -100,7 +129,7 @@ inline T* memmove_range_backward(const T* f, const T* l, T* r)
    inline typename ::boost::move_detail::enable_if_c
       < ::boost::move_detail::is_memmove_move_assignable<T>::value, T*>::type
       move(T* f, T* l, T* result)
-   {  return ::boost::move_detail::memmove_range<T>(f, l, result);  }
+   {  return ::boost::move_detail::memmove_move_assign<T>(f, l, result);  }
 
    //Moving forward through reverse iterators is moving backward through the base pointers
    template<class T>
@@ -110,7 +139,7 @@ inline T* memmove_range_backward(const T* f, const T* l, T* r)
           , ::boost::movelib::reverse_iterator<T*> result)
    {
       return ::boost::movelib::reverse_iterator<T*>
-         (::boost::move_detail::memmove_range_backward<T>(l.base(), f.base(), result.base()));
+         (::boost::move_detail::memmove_move_assign_backward<T>(l.base(), f.base(), result.base()));
    }
 
    /// @endcond
@@ -148,7 +177,7 @@ inline T* memmove_range_backward(const T* f, const T* l, T* r)
    inline typename ::boost::move_detail::enable_if_c
       < ::boost::move_detail::is_memmove_move_assignable<T>::value, T*>::type
       move_backward(T* f, T* l, T* result)
-   {  return ::boost::move_detail::memmove_range_backward<T>(f, l, result);  }
+   {  return ::boost::move_detail::memmove_move_assign_backward<T>(f, l, result);  }
 
    //Moving backward through reverse iterators is moving forward through the base pointers
    template<class T>
@@ -158,7 +187,7 @@ inline T* memmove_range_backward(const T* f, const T* l, T* r)
                    , ::boost::movelib::reverse_iterator<T*> result)
    {
       return ::boost::movelib::reverse_iterator<T*>
-         (::boost::move_detail::memmove_range<T>(l.base(), f.base(), result.base()));
+         (::boost::move_detail::memmove_move_assign<T>(l.base(), f.base(), result.base()));
    }
 
    /// @endcond

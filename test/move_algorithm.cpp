@@ -13,6 +13,7 @@
 #include <boost/container/vector.hpp>
 #include <boost/core/lightweight_test.hpp>
 #include <cstddef>   //std::ptrdiff_t
+#include <cstring>   //std::memset
 #include <iterator>  //std::forward_iterator_tag
 #include "../example/movable.hpp"
 
@@ -51,6 +52,20 @@ struct not_assignable
    int v;
 
    BOOST_DELETED_FUNCTION(not_assignable &operator=(const not_assignable &))
+};
+
+//Trivially copyable, but not standard layout: the Itanium C++ ABI can place
+//members of a derived class in its tail padding
+struct tail_padded
+{
+   int i;
+   protected:
+   char c;
+};
+
+struct tail_derived : tail_padded
+{
+   char d;
 };
 
 //Trivially copy constructible, but its destructor is not trivial
@@ -174,6 +189,21 @@ void test_move()
       BOOST_TEST(mrsrc[i].moved());
       BOOST_TEST(!mrdst[i].moved());
    }
+
+   //A range of one element can be a base class subobject: memmove must not overwrite
+   //the members of the derived class in its tail padding
+   {
+      tail_padded tsrc[1];
+      std::memset(static_cast<void*>(&tsrc[0]), 0, sizeof(tsrc));
+      tail_derived tdst;
+      tdst.d = 'x';
+      tail_padded *const ptdst = &tdst;
+      typedef boost::movelib::reverse_iterator<tail_padded*> trit_t;
+      BOOST_TEST(boost::move(&tsrc[0], &tsrc[0] + 1, ptdst) == ptdst + 1);
+      BOOST_TEST(tdst.d == 'x');
+      BOOST_TEST(boost::move(trit_t(&tsrc[0] + 1), trit_t(&tsrc[0]), trit_t(ptdst + 1)) == trit_t(ptdst));
+      BOOST_TEST(tdst.d == 'x');
+   }
 }
 
 ////////////////////////////////
@@ -240,6 +270,21 @@ void test_move_backward()
       BOOST_TEST(mrsrc[i].moved());
       BOOST_TEST(!mrdst[i].moved());
    }
+
+   //A range of one element can be a base class subobject: memmove must not overwrite
+   //the members of the derived class in its tail padding
+   {
+      tail_padded tsrc[1];
+      std::memset(static_cast<void*>(&tsrc[0]), 0, sizeof(tsrc));
+      tail_derived tdst;
+      tdst.d = 'x';
+      tail_padded *const ptdst = &tdst;
+      typedef boost::movelib::reverse_iterator<tail_padded*> trit_t;
+      BOOST_TEST(boost::move_backward(&tsrc[0], &tsrc[0] + 1, ptdst + 1) == ptdst);
+      BOOST_TEST(tdst.d == 'x');
+      BOOST_TEST(boost::move_backward(trit_t(&tsrc[0] + 1), trit_t(&tsrc[0]), trit_t(ptdst)) == trit_t(ptdst + 1));
+      BOOST_TEST(tdst.d == 'x');
+   }
 }
 
 ////////////////////////////////
@@ -287,6 +332,21 @@ void test_copy_or_move()
    for (int i = 0; i != 3; ++i){
       BOOST_TEST(msrc[i].moved());
       BOOST_TEST(!mdst[i].moved());
+   }
+
+   //A range of one element can be a base class subobject: memmove must not overwrite
+   //the members of the derived class in its tail padding
+   {
+      tail_padded tsrc[1];
+      std::memset(static_cast<void*>(&tsrc[0]), 0, sizeof(tsrc));
+      tail_derived tdst;
+      tdst.d = 'x';
+      tail_padded *const ptdst = &tdst;
+      const tail_padded *const ctsrc = &tsrc[0];
+      BOOST_TEST(boost::copy_or_move(&tsrc[0], &tsrc[0] + 1, ptdst) == ptdst + 1);
+      BOOST_TEST(tdst.d == 'x');
+      BOOST_TEST(boost::copy_or_move(ctsrc, ctsrc + 1, ptdst) == ptdst + 1);
+      BOOST_TEST(tdst.d == 'x');
    }
 }
 

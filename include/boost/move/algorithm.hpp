@@ -53,12 +53,12 @@ inline F copy_range(I f, I l, F r)
 template<class T>
 inline typename enable_if_c<is_memmove_copy_assignable<T>::value, T*>::type
    copy_range(T* f, T* l, T* r)
-{  return ::boost::move_detail::memmove_range<T>(f, l, r);  }
+{  return ::boost::move_detail::memmove_copy_assign<T>(f, l, r);  }
 
 template<class T>
 inline typename enable_if_c<is_memmove_copy_assignable<T>::value, T*>::type
    copy_range(const T* f, const T* l, T* r)
-{  return ::boost::move_detail::memmove_range<T>(f, l, r);  }
+{  return ::boost::move_detail::memmove_copy_assign<T>(f, l, r);  }
 
 template<class I, class F>
 inline F uninitialized_copy_range(I f, I l, F r)

@@ -141,6 +141,32 @@ void test_move()
       BOOST_TEST(msrc[i].moved());
       BOOST_TEST(!mdst[i].moved());
    }
+
+   //Reverse iterators to trivially move assignable types use memmove
+   typedef boost::movelib::reverse_iterator<int*> rit_t;
+   int rsrc[5] = { 1, 2, 3, 4, 5 };
+   int rdst[5] = { 0, 0, 0, 0, 0 };
+   BOOST_TEST(boost::move(rit_t(&rsrc[0] + 5), rit_t(&rsrc[0] + 1), rit_t(&rdst[0] + 5)) == rit_t(&rdst[0] + 1));
+   BOOST_TEST(rdst[0] == 0);
+   BOOST_TEST(rdst[1] == 2);
+   BOOST_TEST(rdst[4] == 5);
+   BOOST_TEST(boost::move(rit_t(&rsrc[0] + 5), rit_t(&rsrc[0] + 5), rit_t(&rdst[0] + 5)) == rit_t(&rdst[0] + 5));
+
+   //Overlapping ranges, destination before the source in reverse order
+   BOOST_TEST(boost::move(rit_t(&rsrc[0] + 4), rit_t(&rsrc[0]), rit_t(&rsrc[0] + 5)) == rit_t(&rsrc[0] + 1));
+   BOOST_TEST(rsrc[0] == 1);
+   BOOST_TEST(rsrc[1] == 1);
+   BOOST_TEST(rsrc[4] == 4);
+
+   //Reverse iterators to a movable type: the elements are move assigned
+   typedef boost::movelib::reverse_iterator<movable*> mrit_t;
+   movable mrsrc[3];
+   movable mrdst[3];
+   BOOST_TEST(boost::move(mrit_t(&mrsrc[0] + 3), mrit_t(&mrsrc[0]), mrit_t(&mrdst[0] + 3)) == mrit_t(&mrdst[0]));
+   for (int i = 0; i != 3; ++i){
+      BOOST_TEST(mrsrc[i].moved());
+      BOOST_TEST(!mrdst[i].moved());
+   }
 }
 
 ////////////////////////////////
@@ -180,6 +206,32 @@ void test_move_backward()
    for (int i = 0; i != 3; ++i){
       BOOST_TEST(msrc[i].moved());
       BOOST_TEST(!mdst[i].moved());
+   }
+
+   //Reverse iterators to trivially move assignable types use memmove
+   typedef boost::movelib::reverse_iterator<int*> rit_t;
+   int rsrc[5] = { 1, 2, 3, 4, 5 };
+   int rdst[5] = { 0, 0, 0, 0, 0 };
+   BOOST_TEST(boost::move_backward(rit_t(&rsrc[0] + 4), rit_t(&rsrc[0]), rit_t(&rdst[0])) == rit_t(&rdst[0] + 4));
+   BOOST_TEST(rdst[0] == 1);
+   BOOST_TEST(rdst[3] == 4);
+   BOOST_TEST(rdst[4] == 0);
+   BOOST_TEST(boost::move_backward(rit_t(&rsrc[0]), rit_t(&rsrc[0]), rit_t(&rdst[0])) == rit_t(&rdst[0]));
+
+   //Overlapping ranges, destination after the source in reverse order
+   BOOST_TEST(boost::move_backward(rit_t(&rsrc[0] + 5), rit_t(&rsrc[0] + 1), rit_t(&rsrc[0])) == rit_t(&rsrc[0] + 4));
+   BOOST_TEST(rsrc[0] == 2);
+   BOOST_TEST(rsrc[3] == 5);
+   BOOST_TEST(rsrc[4] == 5);
+
+   //Reverse iterators to a movable type: the elements are move assigned
+   typedef boost::movelib::reverse_iterator<movable*> mrit_t;
+   movable mrsrc[3];
+   movable mrdst[3];
+   BOOST_TEST(boost::move_backward(mrit_t(&mrsrc[0] + 3), mrit_t(&mrsrc[0]), mrit_t(&mrdst[0])) == mrit_t(&mrdst[0] + 3));
+   for (int i = 0; i != 3; ++i){
+      BOOST_TEST(mrsrc[i].moved());
+      BOOST_TEST(!mrdst[i].moved());
    }
 }
 

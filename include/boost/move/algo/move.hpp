@@ -30,6 +30,7 @@
 #include <boost/move/detail/addressof.hpp>
 #include <boost/move/detail/placement_new.hpp>
 #include <boost/move/detail/type_traits.hpp>
+#include <boost/move/detail/reverse_iterator.hpp>
 #include <cstring>   //memmove
 #if defined(BOOST_MOVE_USE_STANDARD_LIBRARY_MOVE)
 #include <algorithm>
@@ -101,6 +102,17 @@ inline T* memmove_range_backward(const T* f, const T* l, T* r)
       move(T* f, T* l, T* result)
    {  return ::boost::move_detail::memmove_range<T>(f, l, result);  }
 
+   //Moving forward through reverse iterators is moving backward through the base pointers
+   template<class T>
+   inline typename ::boost::move_detail::enable_if_c
+      < ::boost::move_detail::is_memmove_move_assignable<T>::value, ::boost::movelib::reverse_iterator<T*> >::type
+      move( ::boost::movelib::reverse_iterator<T*> f, ::boost::movelib::reverse_iterator<T*> l
+          , ::boost::movelib::reverse_iterator<T*> result)
+   {
+      return ::boost::movelib::reverse_iterator<T*>
+         (::boost::move_detail::memmove_range_backward<T>(l.base(), f.base(), result.base()));
+   }
+
    /// @endcond
 
    //////////////////////////////////////////////////////////////////////////////
@@ -137,6 +149,17 @@ inline T* memmove_range_backward(const T* f, const T* l, T* r)
       < ::boost::move_detail::is_memmove_move_assignable<T>::value, T*>::type
       move_backward(T* f, T* l, T* result)
    {  return ::boost::move_detail::memmove_range_backward<T>(f, l, result);  }
+
+   //Moving backward through reverse iterators is moving forward through the base pointers
+   template<class T>
+   inline typename ::boost::move_detail::enable_if_c
+      < ::boost::move_detail::is_memmove_move_assignable<T>::value, ::boost::movelib::reverse_iterator<T*> >::type
+      move_backward( ::boost::movelib::reverse_iterator<T*> f, ::boost::movelib::reverse_iterator<T*> l
+                   , ::boost::movelib::reverse_iterator<T*> result)
+   {
+      return ::boost::movelib::reverse_iterator<T*>
+         (::boost::move_detail::memmove_range<T>(l.base(), f.base(), result.base()));
+   }
 
    /// @endcond
 

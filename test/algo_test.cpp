@@ -11,6 +11,7 @@
 #include <boost/move/algo/detail/set_difference.hpp>
 #include <boost/move/iterator.hpp>
 #include <boost/core/lightweight_test.hpp>
+#include <algorithm>   //std::equal
 #include <cassert>
 #include <cstddef>
 #include <iterator>
@@ -698,9 +699,34 @@ void test_random()
    }
 }
 
+struct int_less
+{
+   bool operator()(int l, int r) const
+   {  return l < r;  }
+};
+
+//Trivially copyable elements: the tail of range 1 is copied (or moved through
+//move iterators) with memmove
+void test_trivial()
+{
+   const int r1[5] = { 1, 2, 3, 5, 7 };
+   const int r2[1] = { 2 };
+   const int exp[4] = { 1, 3, 5, 7 };
+
+   int out[5] = { 0, 0, 0, 0, 0 };
+   BOOST_TEST(boost::movelib::set_difference(r1, r1 + 5, r2, r2 + 1, out, int_less()) == out + 4);
+   BOOST_TEST(std::equal(out, out + 4, exp));
+
+   //In place: the destination overlaps the source of the tail
+   int io[5] = { 1, 2, 3, 5, 7 };
+   BOOST_TEST(boost::movelib::inplace_set_difference(io, io + 5, r2, r2 + 1, int_less()) == io + 4);
+   BOOST_TEST(std::equal(io, io + 4, exp));
+}
+
 int main()
 {
    test_fixed();
    test_random();
+   test_trivial();
    return boost::report_errors();
 }

@@ -12,6 +12,7 @@
 #define BOOST_MOVE_SET_DIFFERENCE_HPP
 
 #include <boost/move/algo/move.hpp>
+#include <boost/move/algorithm.hpp>
 #include <boost/move/detail/duo.hpp>
 #include <boost/move/iterator.hpp>
 #include <boost/move/utility_core.hpp>
@@ -22,21 +23,6 @@
 #endif
 
 namespace boost {
-namespace move_detail{
-
-template<class InputIt, class OutputIt>
-OutputIt copy(InputIt first, InputIt last, OutputIt result)
-{
-   while (first != last) {
-      *result = *first;
-      ++result;
-      ++first;
-   }
-   return result;
-}
-
-}  //namespace move_detail{
-
 namespace movelib {
 
 //Copies the elements from the sorted range [first1, last1) which are not found in the sorted
@@ -53,7 +39,7 @@ OutputIt set_difference
 {
    while (first1 != last1) {
       if (first2 == last2)
-         return boost::move_detail::copy(first1, last1, result);
+         return boost::copy_or_move(first1, last1, result);
 
       if (comp(*first1, *first2)) {
          *result = *first1;

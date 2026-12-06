@@ -53,6 +53,13 @@ struct not_assignable
    BOOST_DELETED_FUNCTION(not_assignable &operator=(const not_assignable &))
 };
 
+//Trivially copy constructible, but its destructor is not trivial
+struct nontrivial_dtor
+{
+   int v;
+   ~nontrivial_dtor() {}
+};
+
 //Constructible from int, and can throw in that constructor
 struct from_int
 {
@@ -343,6 +350,9 @@ void test_uninitialized_move()
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_memmove_move_constructible<not_assignable>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_constructible<volatile int>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_constructible<movable>::value));
+   //memmove does not create objects of a type whose destructor is not trivial
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_constructible<nontrivial_dtor>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_copy_constructible<nontrivial_dtor>::value));
    {
       int isrc[4] = { 1, 2, 3, 4 };
       int idst[4] = { 0, 0, 0, 0 };

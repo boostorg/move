@@ -892,10 +892,12 @@ void uninitialized_merge_with_right_placed
 
    while ( first != last && dest_first != original_r_first ) {
       if (r_first == r_last) {
-         for(; dest_first != original_r_first; ++dest_first, ++first){
-            ::new((iterator_to_raw_pointer)(dest_first), boost_move_new_t()) value_type(::boost::move(*first));
-            d.incr();
-         }
+         typedef typename iterator_traits<InputIterator>::difference_type in_difference_type;
+         const in_difference_type n = static_cast<in_difference_type>(original_r_first - dest_first);
+         InputIterator const mid = first + n;
+         ::boost::uninitialized_move(first, mid, dest_first);
+         d.incr(static_cast<std::size_t>(n));
+         first = mid;
          InputOutIterator end = ::boost::move(first, last, original_r_first);
          assert(end == r_last);
          boost::movelib::ignore(end);

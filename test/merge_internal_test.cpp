@@ -392,6 +392,12 @@ void test_uninitialized_merge_with_right_placed_throw()
 
 #endif   //#if !defined(BOOST_NO_EXCEPTIONS)
 
+struct int_less
+{
+   bool operator()(int l, int r) const
+   {  return l < r;  }
+};
+
 void test_uninitialized_merge_with_right_placed()
 {
    less_type comp;
@@ -410,6 +416,14 @@ void test_uninitialized_merge_with_right_placed()
    #if !defined(BOOST_NO_EXCEPTIONS)
    test_uninitialized_merge_with_right_placed_throw();
    #endif
+
+   //Trivially movable elements: range 2 = {-1} runs out first, so the rest of the free
+   //run is filled with uninitialized_move (memmove) and the tail with move (memmove)
+   int o[4] = { 1, 3, 5, 7 };
+   int d[5] = { 0, 0, 0, 0, -1 };
+   boost::movelib::uninitialized_merge_with_right_placed(o, o+4, d, d+4, d+5, int_less());
+   const int exp[5] = { -1, 1, 3, 5, 7 };
+   BOOST_TEST(std::equal(d, d+5, exp));
 }
 
 ///////////////////////////////////////////////////////////////////////////////

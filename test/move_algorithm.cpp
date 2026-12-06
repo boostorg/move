@@ -407,7 +407,10 @@ void test_uninitialized_move()
 {
    //Pointers to trivially movable types use memmove (not volatile and not movable types)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_memmove_move_constructible<int>::value));
+   //GCC 4.8 and older: no exact intrinsic, and __is_pod is false for a deleted assignment in C++11
+   #if !(defined(BOOST_GCC) && (BOOST_GCC < 40900) && !defined(BOOST_NO_CXX11_RVALUE_REFERENCES))
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_memmove_move_constructible<not_assignable>::value));
+   #endif
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_constructible<volatile int>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_memmove_move_constructible<movable>::value));
    //memmove does not create objects of a type whose destructor is not trivial

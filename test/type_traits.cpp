@@ -108,6 +108,22 @@ struct pod_template_move
 
 #endif   //!defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
 
+#if !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+
+//A POD whose copy members take a non-const reference: a copy from a const lvalue
+//selects the constructor or assignment template, which is not trivial and can throw
+struct pod_template_copy
+{
+   pod_template_copy() = default;
+   pod_template_copy(pod_template_copy&) = default;
+   pod_template_copy& operator=(pod_template_copy&) = default;
+   template<class U> pod_template_copy(const U&) : i(1) {}
+   template<class U> pod_template_copy& operator=(const U&) { i = 2; return *this; }
+   int i;
+};
+
+#endif   //!defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+
 //
 //       trivial_but_not_pod: user-provided default constructor, everything else trivial
 //
@@ -302,6 +318,25 @@ void test()
 }
 
 }  //namespace pod_template_move_test
+
+namespace pod_template_copy_test
+{
+
+void test()
+{
+   //pod_template_copy needs defaulted functions
+   #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS) && !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+   //The copy operations from a const lvalue are the templates
+   BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_copy_constructible<pod_template_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_copy_assignable<pod_template_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_constructible<pod_template_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_assignable<pod_template_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_copy_constructible<pod_template_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_copy_assignable<pod_template_copy>::value));
+   #endif   //BOOST_MOVE_TT_EXACT_COPY_TRAITS
+}
+
+}  //namespace pod_template_copy_test
 
 namespace std_pair_test
 {
@@ -1121,6 +1156,7 @@ int main()
    trivial_but_not_pod_test::test();
    pod_with_deleted_member_test::test();
    pod_template_move_test::test();
+   pod_template_copy_test::test();
    std_pair_test::test();
    is_nothrow_swappable_test::test();
    is_adl_swappable_test::test();

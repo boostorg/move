@@ -40,7 +40,7 @@ class set_difference_lvalue_comp
    {}
 
    template<class T, class U>
-   BOOST_CONTAINER_FORCEINLINE bool operator()(const T &t, const U &u)
+   BOOST_MOVE_FORCEINLINE bool operator()(const T &t, const U &u)
    {  return m_comp(t, u);  }
 };
 

@@ -723,10 +723,97 @@ void test_trivial()
    BOOST_TEST(std::equal(io, io + 4, exp));
 }
 
+//////////////////////////////////////////////////////////////////////////////
+//A comparator with by-value parameters copies the elements, so the in-place
+//algorithms must give it lvalues, also when they read range 1 with move iterators.
+
+//Copyable and movable: a move marks the source
+class copy_move_key
+{
+   BOOST_COPYABLE_AND_MOVABLE(copy_move_key)
+
+   public:
+   static const std::size_t moved_mark = std::size_t(-1);
+   std::size_t key;
+
+   explicit copy_move_key(std::size_t k = 0u)
+      : key(k)
+   {}
+
+   copy_move_key(const copy_move_key &other)
+      : key(other.key)
+   {}
+
+   copy_move_key(BOOST_RV_REF(copy_move_key) other)
+      : key(other.key)
+   {  other.key = moved_mark;  }
+
+   copy_move_key& operator=(BOOST_COPY_ASSIGN_REF(copy_move_key) other)
+   {  key = other.key;  return *this;  }
+
+   copy_move_key& operator=(BOOST_RV_REF(copy_move_key) other)
+   {  key = other.key;  other.key = moved_mark;  return *this;  }
+};
+
+struct by_value_less
+{
+   bool operator()(copy_move_key a, copy_move_key b) const
+   {
+      BOOST_TEST(a.key != copy_move_key::moved_mark);
+      BOOST_TEST(b.key != copy_move_key::moved_mark);
+      return a.key < b.key;
+   }
+};
+
+void test_by_value_case
+   ( const std::size_t *keys1, std::size_t n1, const std::size_t *keys2, std::size_t n2
+   , const std::size_t *diff, std::size_t diff_size, bool unique)
+{
+   copy_move_key range1[ArraySize];
+   copy_move_key range2[ArraySize];
+   for(std::size_t i = 0u; i != n1; ++i){
+      range1[i].key = keys1[i];
+   }
+   for(std::size_t i = 0u; i != n2; ++i){
+      range2[i].key = keys2[i];
+   }
+   copy_move_key *const ret = unique
+      ? boost::movelib::inplace_set_unique_difference(range1, range1 + n1, range2, range2 + n2, by_value_less())
+      : boost::movelib::inplace_set_difference(range1, range1 + n1, range2, range2 + n2, by_value_less());
+   BOOST_TEST(ret == range1 + diff_size);
+   for(std::size_t i = 0u; i != diff_size; ++i){
+      BOOST_TEST_EQ(range1[i].key, diff[i]);
+   }
+}
+
+void test_by_value_comparator()
+{
+   //Each case reaches a call of a copying function with move iterators
+   {  //inplace_set_difference
+      const std::size_t k1[] = { 1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u };
+      const std::size_t k2[] = { 2u, 5u };
+      const std::size_t d [] = { 1u, 3u, 4u, 6u, 7u, 8u };
+      test_by_value_case(k1, 8u, k2, 2u, d, 6u, false);
+   }
+   {  //inplace_set_unique_difference: an element of range 1 equivalent to range 2
+      const std::size_t k1[] = { 1u, 2u, 2u, 3u, 4u };
+      const std::size_t k2[] = { 2u };
+      const std::size_t d [] = { 1u, 3u, 4u };
+      test_by_value_case(k1, 5u, k2, 1u, d, 3u, true);
+   }
+   {  //inplace_set_unique_difference: equivalent elements in range 1 only
+      const std::size_t k1[] = { 1u, 1u, 2u, 3u, 4u, 6u };
+      const std::size_t k2[] = { 3u };
+      const std::size_t d [] = { 1u, 2u, 4u, 6u };
+      test_by_value_case(k1, 6u, k2, 1u, d, 4u, true);
+   }
+}
+
 int main()
 {
    test_fixed();
    test_random();
    test_trivial();
+   test_by_value_comparator();
    return boost::report_errors();
 }

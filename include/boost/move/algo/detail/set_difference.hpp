@@ -24,6 +24,27 @@
 
 namespace boost {
 namespace movelib {
+namespace detail {
+
+//The in-place functions call the copying functions with move iterators, so the
+//dereferenced elements are rvalues. This adaptor gives them to the comparator as
+//lvalues: a comparator with by-value parameters must not move from the elements.
+template<class Compare>
+class set_difference_lvalue_comp
+{
+   Compare m_comp;
+
+   public:
+   explicit set_difference_lvalue_comp(Compare comp)
+      : m_comp(comp)
+   {}
+
+   template<class T, class U>
+   BOOST_CONTAINER_FORCEINLINE bool operator()(const T &t, const U &u)
+   {  return m_comp(t, u);  }
+};
+
+}  //namespace detail {
 
 //Copies the elements from the sorted range [first1, last1) which are not found in the sorted
 //range [first2, last2) to the range beginning at result (the elements are moved if
@@ -80,7 +101,8 @@ InputOutputIt1 inplace_set_difference
             return boost::movelib::set_difference
                ( boost::make_move_iterator(++first1)
                , boost::make_move_iterator(last1)
-               , ++first2, last2, result, comp);
+               , ++first2, last2, result
+               , detail::set_difference_lvalue_comp<Compare>(comp));
          }
          ++first2;
       }
@@ -174,7 +196,8 @@ ForwardOutputIt1 inplace_set_unique_difference
             return boost::movelib::set_unique_difference
                ( boost::make_move_iterator(first1)
                , boost::make_move_iterator(last1)
-               , first2, last2, ++result, comp);
+               , first2, last2, ++result
+               , detail::set_difference_lvalue_comp<Compare>(comp));
          }
       }
       else{
@@ -185,7 +208,8 @@ ForwardOutputIt1 inplace_set_unique_difference
          return boost::movelib::set_unique_difference
             ( boost::make_move_iterator(first1)
             , boost::make_move_iterator(last1)
-            , first2, last2, result, comp);
+            , first2, last2, result
+            , detail::set_difference_lvalue_comp<Compare>(comp));
       }
    }
    return first1;

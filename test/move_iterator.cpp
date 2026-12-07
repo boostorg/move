@@ -40,6 +40,23 @@ struct proxy_iterator
    reference operator[](difference_type n) const   { proxy r = { p + n }; return r; }
 };
 
+#if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+
+//Iterator whose operator* returns a move-only value by value
+struct movable_generator
+{
+   typedef movable                           value_type;
+   typedef void                              pointer;
+   typedef movable                           reference;
+   typedef std::ptrdiff_t                    difference_type;
+   typedef std::random_access_iterator_tag   iterator_category;
+
+   reference operator*() const                     { return movable(); }
+   reference operator[](difference_type) const     { return movable(); }
+};
+
+#endif   //!defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+
 //Checks the reference type of move_iterator
 void test_reference_type()
 {
@@ -126,6 +143,17 @@ void test_proxy_iterator()
    boost::move_iterator<std::vector<bool>::iterator> mvb(vb.begin());
    BOOST_TEST(bool(*mvb) == true);
    BOOST_TEST(bool(mvb[2]) == false);
+
+   #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   //A move-only value returned by value is moved, not copied
+   movable_generator g;
+   boost::move_iterator<movable_generator> mg(g);
+   BOOST_MOVE_STATIC_ASSERT((::boost::move_detail::is_same<boost::move_iterator<movable_generator>::reference, movable>::value));
+   movable m1(*mg);
+   movable m2(mg[1]);
+   BOOST_TEST(!m1.moved());
+   BOOST_TEST(!m2.moved());
+   #endif
 }
 
 //Conversion and comparison between move iterators of different types

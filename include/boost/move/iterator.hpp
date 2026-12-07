@@ -76,9 +76,10 @@ class move_iterator
    //The dereferenced value is cast through a function parameter because MSVC
    //creates a temporary for static_cast<T&&>(p[n]) and returns a dangling reference.
    #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   //A prvalue (proxy) is moved to the result: R&& keeps its value category
    template<class R>
    BOOST_MOVE_FORCEINLINE static reference to_reference(R&& r)
-   {  return static_cast<reference>(r);  }
+   {  return static_cast<reference>(static_cast<R&&>(r));  }
    #else
    template<class R>
    BOOST_MOVE_FORCEINLINE static reference to_reference(R& r)

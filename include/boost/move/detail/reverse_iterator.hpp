@@ -36,6 +36,18 @@ template<class T>
 BOOST_MOVE_FORCEINLINE T * iterator_arrow_result(T *p)
 {  return p;   }
 
+//A reversed range is not contiguous: as std::reverse_iterator, a contiguous category
+//is changed to std::random_access_iterator_tag. Else is_contiguous_iterator would be
+//true and the algorithms would use the reversed range as a forward pointer range.
+template<class Category>
+struct reverse_iterator_category
+{
+   static const bool is_contiguous = sizeof(iter_detail::is_contiguous_tag
+      (static_cast<Category*>(BOOST_NULLPTR))) == sizeof(iter_detail::yes_type);
+   typedef typename boost::move_detail::if_c
+      <is_contiguous, std::random_access_iterator_tag, Category>::type type;
+};
+
 template<class It>
 class reverse_iterator
 {
@@ -43,7 +55,8 @@ class reverse_iterator
    typedef typename boost::movelib::iterator_traits<It>::pointer             pointer;
    typedef typename boost::movelib::iterator_traits<It>::reference           reference;
    typedef typename boost::movelib::iterator_traits<It>::difference_type     difference_type;
-   typedef typename boost::movelib::iterator_traits<It>::iterator_category   iterator_category;
+   typedef typename reverse_iterator_category
+      <typename boost::movelib::iterator_traits<It>::iterator_category>::type iterator_category;
    typedef typename boost::movelib::iterator_traits<It>::value_type          value_type;
 
 

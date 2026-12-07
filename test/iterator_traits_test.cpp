@@ -28,6 +28,7 @@ struct cxx20_style_iterator
 
 #include <boost/move/detail/workaround.hpp>
 #include <boost/move/iterator.hpp>
+#include <boost/move/detail/reverse_iterator.hpp>
 #include <vector>
 #include <deque>
 #include <list>
@@ -55,6 +56,16 @@ struct derived_boost_tag_concept_iterator
 
 struct boost_tag_category_iterator
 {
+   typedef boost::movelib::contiguous_iterator_tag iterator_category;
+};
+
+//A contiguous category and the other member types, so that reverse_iterator can use it
+struct boost_tag_category_full_iterator
+{
+   typedef int                                     value_type;
+   typedef std::ptrdiff_t                          difference_type;
+   typedef int*                                    pointer;
+   typedef int&                                    reference;
    typedef boost::movelib::contiguous_iterator_tag iterator_category;
 };
 
@@ -221,6 +232,23 @@ int main()
    BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<derived_boost_tag_concept_iterator>::value);
    BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<boost_tag_category_iterator>::value);
    BOOST_MOVE_STATIC_ASSERT((is_same<iterator_traits<int*>::iterator_concept, boost::movelib::contiguous_iterator_tag>::value));
+   BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<boost_tag_category_full_iterator>::value);
+
+   //A reversed range is not contiguous: the contiguous category of the base iterator
+   //is changed to std::random_access_iterator_tag, as std::reverse_iterator does
+   {
+      typedef boost::movelib::reverse_iterator<boost_tag_category_full_iterator> rev_cat_it;
+      typedef boost::movelib::reverse_iterator<boost_tag_concept_iterator>       rev_concept_it;
+      typedef boost::movelib::reverse_iterator<int*>                             rev_ptr_it;
+      BOOST_MOVE_STATIC_ASSERT(!boost::movelib::is_contiguous_iterator<rev_cat_it>::value);
+      BOOST_MOVE_STATIC_ASSERT(!boost::movelib::is_contiguous_iterator<rev_concept_it>::value);
+      BOOST_MOVE_STATIC_ASSERT(!boost::movelib::is_contiguous_iterator<rev_ptr_it>::value);
+      BOOST_MOVE_STATIC_ASSERT((is_same<rev_cat_it::iterator_category, std::random_access_iterator_tag>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<rev_concept_it::iterator_category, std::random_access_iterator_tag>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<rev_ptr_it::iterator_category, std::random_access_iterator_tag>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::reverse_iterator<std::list<int>::iterator>::iterator_category
+                                       , std::bidirectional_iterator_tag>::value));
+   }
 
    //std::contiguous_iterator_tag
    #if defined(BOOST_MOVE_CONTIGUOUS_ITERATOR_TAG)

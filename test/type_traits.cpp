@@ -1149,6 +1149,39 @@ void test()
 
 }  //namespace is_nothrow_constructible_assignable_test
 
+namespace array_nothrow_test
+{
+
+struct from_any
+{
+   from_any();
+   template<class U> from_any(const U&);
+};
+
+template<class T>
+void instantiate()
+{
+   //Since C++20 an array can be constructible from an array rvalue. The traits
+   //compile and the value is the std value or false (the value is not checked).
+   const bool b[] =
+      { boost::move_detail::is_nothrow_move_constructible<T>::value
+      , boost::move_detail::is_nothrow_constructible<T, T>::value
+      , boost::move_detail::is_nothrow_move_assignable<T>::value };
+   (void)b;
+   //An array can not be assigned
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_move_assignable<T>::value));
+}
+
+void test()
+{
+   instantiate<bool[2]>();
+   instantiate<void*[2]>();
+   instantiate<int[2]>();
+   instantiate<from_any[2]>();
+}
+
+}  //namespace array_nothrow_test
+
 int main()
 {
    trivially_memcopyable_test::test();
@@ -1175,5 +1208,6 @@ int main()
    destructible_test::test();
    is_constructible_test::test();
    is_nothrow_constructible_assignable_test::test();
+   array_nothrow_test::test();
    return boost::report_errors();
 }

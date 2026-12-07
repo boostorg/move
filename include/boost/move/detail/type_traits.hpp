@@ -307,13 +307,20 @@
 #   endif
 #   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) (__has_nothrow_constructor(T) BOOST_MOVE_INTEL_TT_OPTS)
 //__is_nothrow_constructible/assignable are exact (GCC 12 and newer). The older
-//__has_nothrow_copy/assign add the is_pod shortcut.
+//__has_nothrow_copy/assign add the is_pod shortcut. Without the builtins, the nothrow
+//move traits use the noexcept fallbacks below.
 #   if defined(__has_builtin)
 #     if __has_builtin(__is_nothrow_constructible)
 #       define BOOST_MOVE_HAS_NOTHROW_COPY(T) __is_nothrow_constructible(T, const T &)
+#       if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+#         define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) __is_nothrow_constructible(T, T&&)
+#       endif
 #     endif
 #     if __has_builtin(__is_nothrow_assignable)
 #       define BOOST_MOVE_HAS_NOTHROW_ASSIGN(T) __is_nothrow_assignable(T&, const T &)
+#       if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+#         define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) __is_nothrow_assignable(T&, T&&)
+#       endif
 #     endif
 #   endif
 #   if !defined(BOOST_MOVE_HAS_NOTHROW_COPY)
@@ -330,7 +337,7 @@
 #     define BOOST_MOVE_IS_CONSTRUCTIBLE(T, U)  __is_constructible(T, U)
 #  endif
 
-//GCC 11 and newer
+//GCC 12 and newer
 #  if defined(__has_builtin)
 #     if __has_builtin(__is_nothrow_constructible)
 #        define BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE(T, U)  __is_nothrow_constructible(T, U)
@@ -500,6 +507,14 @@
       #else
       static const bool value = false;
       #endif
+   };
+
+   //Since C++20 (P0960) an array can be constructible from an array rvalue, but the
+   //functional cast T(u) to an array type is an error: the result is false
+   template <typename T, std::size_t N, typename U>
+   struct boost_move_tt_is_nothrow_constructible<T[N], U, true>
+   {
+      static const bool value = false;
    };
 
 #     if !defined(BOOST_NO_CXX11_NOEXCEPT)
@@ -1956,6 +1971,12 @@ struct is_nothrow_constructible_noexcept
 template<class T, class U>
 struct is_nothrow_constructible_noexcept<T, U, true>
 {  static const bool value = noexcept(T(::boost::move_detail::declval<U>()));  };
+
+//Since C++20 (P0960) an array can be constructible from an array rvalue, but the
+//functional cast T(u) to an array type is an error: the result is false
+template<class T, std::size_t N, class U>
+struct is_nothrow_constructible_noexcept<T[N], U, true>
+{  static const bool value = false;  };
 
 #endif
 

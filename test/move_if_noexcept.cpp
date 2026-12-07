@@ -125,6 +125,28 @@ movable move_return_function ()
     return (boost::move_if_noexcept(m));
 }
 
+#if defined(BOOST_MOVE_HAS_CXX20_CONSTEXPR)
+//move_if_noexcept must be usable in constant expressions, as std::move_if_noexcept
+struct constexpr_throwing_move
+{
+   int value_;
+   constexpr constexpr_throwing_move(int v) : value_(v) {}
+   constexpr constexpr_throwing_move(const constexpr_throwing_move &o) : value_(o.value_) {}
+   constexpr constexpr_throwing_move(constexpr_throwing_move &&o) noexcept(false) : value_(o.value_) {  o.value_ = 0;  }
+};
+
+constexpr int constexpr_move_if_noexcept_test()
+{
+   int i = 1;
+   int j = boost::move_if_noexcept(i);                   //T&& overload
+   constexpr_throwing_move m(2);
+   constexpr_throwing_move n(boost::move_if_noexcept(m)); //const T& overload: copies
+   return i + j + m.value_ + n.value_;
+}
+
+static_assert(constexpr_move_if_noexcept_test() == 6, "move_if_noexcept must be constexpr");
+#endif   //BOOST_MOVE_HAS_CXX20_CONSTEXPR
+
 #define BOOST_CHECK(x) if (!(x)) { return __LINE__; }
 
 int main()

@@ -21,6 +21,8 @@
 #include <boost/move/detail/iterator_traits.hpp>
 #include <boost/move/detail/to_raw_pointer.hpp>
 #include <boost/move/detail/pointer_element.hpp>
+#include <boost/move/detail/addressof.hpp>
+#include <boost/move/detail/meta_utils.hpp>
 
 namespace boost {
 
@@ -82,13 +84,16 @@ struct unwrap_contiguous_iterator
    {  return i;  }
 };
 
+//A C++20 contiguous iterator needs no "pointer" member and no operator->, so the element
+//type comes from "reference" and the address from the referenced element.
 template<class Iterator>
 struct unwrap_contiguous_iterator<Iterator, true>
 {
-   typedef typename boost::movelib::detail::iterator_to_element_ptr<Iterator>::type type;
+   typedef typename boost::move_detail::remove_reference
+      <typename boost::movelib::iterator_traits<Iterator>::reference>::type* type;
 
    BOOST_MOVE_FORCEINLINE static type first(const Iterator &i)
-   {  return ::boost::movelib::iterator_to_raw_pointer(i);  }
+   {  return ::boost::move_detail::addressof(*i);  }
 };
 
 /// @endcond

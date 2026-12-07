@@ -1659,34 +1659,66 @@ struct is_trivially_default_constructible
 //////////////////////////////////////
 //       is_trivially_copy_constructible
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_trivially_copy_constructible_impl
+{  static const bool value = BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T);  };
+
+template<class T>
+struct is_trivially_copy_constructible_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_trivially_copy_constructible
-{
-   static const bool value = BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T);
-};
+   : is_trivially_copy_constructible_impl<T>
+{};
 
 //////////////////////////////////////
 //       is_trivially_move_constructible
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_trivially_move_constructible_impl
+{  static const bool value = BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T);  };
+
+template<class T>
+struct is_trivially_move_constructible_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_trivially_move_constructible
-{ static const bool value = BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T); };
+   : is_trivially_move_constructible_impl<T>
+{};
 
 //////////////////////////////////////
 //       is_trivially_copy_assignable
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_trivially_copy_assignable_impl
+{  static const bool value = BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T);  };
+
+template<class T>
+struct is_trivially_copy_assignable_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_trivially_copy_assignable
-{
-   static const bool value = BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T);
-};                             
+   : is_trivially_copy_assignable_impl<T>
+{};
 
 //////////////////////////////////////
 //       is_trivially_move_assignable
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_trivially_move_assignable_impl
+{  static const bool value = BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T);  };
+
+template<class T>
+struct is_trivially_move_assignable_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_trivially_move_assignable
-{  static const bool value = BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T);  };
+   : is_trivially_move_assignable_impl<T>
+{};
 
 //////////////////////////////////////
 //    is_memmove_copy_assignable
@@ -1738,30 +1770,66 @@ struct is_nothrow_default_constructible
 //////////////////////////////////////
 //    is_nothrow_copy_constructible
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_nothrow_copy_constructible_impl
+{  static const bool value = BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T);  };
+
+template<class T>
+struct is_nothrow_copy_constructible_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_nothrow_copy_constructible
-{  static const bool value = BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T);  };
+   : is_nothrow_copy_constructible_impl<T>
+{};
 
 //////////////////////////////////////
 //    is_nothrow_move_constructible
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_nothrow_move_constructible_impl
+{  static const bool value = BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T);  };
+
+template<class T>
+struct is_nothrow_move_constructible_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_nothrow_move_constructible
-{  static const bool value = BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T);  };
+   : is_nothrow_move_constructible_impl<T>
+{};
 
 //////////////////////////////////////
 //       is_nothrow_copy_assignable
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_nothrow_copy_assignable_impl
+{  static const bool value = BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T);  };
+
+template<class T>
+struct is_nothrow_copy_assignable_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_nothrow_copy_assignable
-{  static const bool value = BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T);  };
+   : is_nothrow_copy_assignable_impl<T>
+{};
 
 //////////////////////////////////////
 //    is_nothrow_move_assignable
 //////////////////////////////////////
+template<class T, bool = is_void<T>::value>
+struct is_nothrow_move_assignable_impl
+{  static const bool value = BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T);  };
+
+template<class T>
+struct is_nothrow_move_assignable_impl<T, true>
+{  static const bool value = false;  };
+
 template<class T>
 struct is_nothrow_move_assignable
-{  static const bool value = BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T);  };
+   : is_nothrow_move_assignable_impl<T>
+{};
 
 //////////////////////////////////////
 //    reference_converts_from_temporary

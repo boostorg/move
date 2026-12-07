@@ -645,6 +645,22 @@ template< class T >
 struct add_rvalue_reference
 { typedef T&& type; };
 
+template<>
+struct add_rvalue_reference<void>
+{ typedef void type; };
+
+template<>
+struct add_rvalue_reference<const void>
+{ typedef const void type; };
+
+template<>
+struct add_rvalue_reference<volatile void>
+{ typedef volatile void type; };
+
+template<>
+struct add_rvalue_reference<const volatile void>
+{ typedef const volatile void type; };
+
 #else // #ifndef BOOST_NO_CXX11_RVALUE_REFERENCES
 
 namespace detail_add_rvalue_reference

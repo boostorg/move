@@ -1182,6 +1182,39 @@ void test()
 
 }  //namespace array_nothrow_test
 
+namespace void_test
+{
+
+//void has no copy or move operations: the traits are false and compile
+template<class T>
+void test_void()
+{
+   using namespace boost::move_detail;
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_copy_constructible<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_move_constructible<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_copy_assignable<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_move_assignable<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_constructible<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_constructible<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_assignable<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_assignable<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_swappable<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_memmove_copy_constructible<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_memmove_move_assignable<T>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<int, T>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_same<typename add_rvalue_reference<T>::type, T>::value));
+}
+
+void test()
+{
+   test_void<void>();
+   test_void<const void>();
+   test_void<volatile void>();
+   test_void<const volatile void>();
+}
+
+}  //namespace void_test
+
 int main()
 {
    trivially_memcopyable_test::test();
@@ -1209,5 +1242,6 @@ int main()
    is_constructible_test::test();
    is_nothrow_constructible_assignable_test::test();
    array_nothrow_test::test();
+   void_test::test();
    return boost::report_errors();
 }

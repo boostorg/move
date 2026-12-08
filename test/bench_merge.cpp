@@ -12,6 +12,12 @@
 //#define BOOST_MOVE_ADAPTIVE_SORT_STATS
 //#define BOOST_MOVE_ADAPTIVE_SORT_STATS_LEVEL 2
 
+#include <boost/config.hpp>
+
+//Called by the adaptive algorithms if BOOST_MOVE_ADAPTIVE_SORT_STATS is defined. Declared before
+//boost/container/vector.hpp, as it includes boost/move/algo/adaptive_merge.hpp
+void print_stats(const char *str, boost::ulong_long_type element_count);
+
 #include <algorithm> //std::inplace_merge
 #include <cstdio>    //std::printf
 #include <iostream>  //std::cout

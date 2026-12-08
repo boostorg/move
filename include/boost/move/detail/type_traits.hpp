@@ -1406,7 +1406,7 @@ struct has_boost_move_no_copy_constructor_or_assign_type
    template <class U>
    static no_type test(...);
 
-   static const bool value = sizeof(test<T>(0)) == sizeof(yes_type);
+   static const bool value = sizeof(test<T>(BOOST_NULLPTR)) == sizeof(yes_type);
 };
 
 //////////////////////////////////////

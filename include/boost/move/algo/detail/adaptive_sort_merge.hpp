@@ -551,7 +551,7 @@ Unsigned ceil_merge_multiple(Unsigned const n, Unsigned &base, Unsigned &pow)
 }
 
 template<class Unsigned>
-Unsigned ceil_sqrt_multiple(Unsigned const n, Unsigned *pbase = 0)
+Unsigned ceil_sqrt_multiple(Unsigned const n, Unsigned *pbase = BOOST_NULLPTR)
 {
    Unsigned const r = ceil_sqrt(n);
    Unsigned pow = 0;
@@ -784,7 +784,7 @@ void initialize_keys( RandIt first, RandIt last
 }
 
 template <class Unsigned>
-Unsigned calculate_total_combined(Unsigned const len, Unsigned const l_prev_merged, Unsigned *pl_irreg_combined = 0)
+Unsigned calculate_total_combined(Unsigned const len, Unsigned const l_prev_merged, Unsigned *pl_irreg_combined = BOOST_NULLPTR)
 {
    typedef Unsigned size_type;
 

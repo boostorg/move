@@ -67,7 +67,7 @@ class is_noncopyable
    template<class U> static false_t dispatch(...);
    template<class U> static true_t  dispatch(typename U::boost_move_no_copy_constructor_or_assign*);
    public:
-   static const bool value = sizeof(dispatch<T>(0)) == sizeof(true_t);
+   static const bool value = sizeof(dispatch<T>(BOOST_NULLPTR)) == sizeof(true_t);
 };
 #endif   //defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 
@@ -183,7 +183,7 @@ struct get_element_type
    struct DefaultWrap { typedef bmupmu::natify<T> element_type; };
    template <typename X>   static char test(int, typename X::element_type*);
    template <typename X>   static int test(...);
-   static const bool value = (1 == sizeof(test<T>(0, 0)));
+   static const bool value = (1 == sizeof(test<T>(0, BOOST_NULLPTR)));
    typedef typename bmupmu::if_c<value, T, DefaultWrap>::type::element_type type;
 };
 

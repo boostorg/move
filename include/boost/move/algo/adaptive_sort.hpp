@@ -734,7 +734,7 @@ template<class RandIt, class Compare>
 void adaptive_sort( RandIt first, RandIt last, Compare comp)
 {
    typedef typename iterator_traits<RandIt>::value_type value_type;
-   adaptive_sort(first, last, comp, (value_type*)0, 0u);
+   adaptive_sort(first, last, comp, (value_type*)BOOST_NULLPTR, 0u);
 }
 
 //! <b>Effects</b>: Same as the overloads above, but "StackBytes" bytes of stack
@@ -764,7 +764,7 @@ template<std::size_t StackBytes, class RandIt, class Compare>
 void adaptive_sort( RandIt first, RandIt last, Compare comp)
 {
    typedef typename iterator_traits<RandIt>::value_type value_type;
-   adaptive_sort<StackBytes>(first, last, comp, (value_type*)0, 0u);
+   adaptive_sort<StackBytes>(first, last, comp, (value_type*)BOOST_NULLPTR, 0u);
 }
 
 }  //namespace movelib {

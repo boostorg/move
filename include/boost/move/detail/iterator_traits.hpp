@@ -419,7 +419,7 @@ template<class Iterator>
 struct is_contiguous_iterator
 {
    static const bool value = sizeof(iter_detail::is_contiguous_tag
-      (static_cast<typename iter_detail::iter_concept<Iterator>::type*>(0))) == sizeof(iter_detail::yes_type);
+      (static_cast<typename iter_detail::iter_concept<Iterator>::type*>(BOOST_NULLPTR))) == sizeof(iter_detail::yes_type);
 };
 
 template<class T>

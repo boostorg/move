@@ -520,7 +520,7 @@ void adaptive_merge_dispatch
 //! <b>Caution</b>: Experimental implementation, not production-ready.
 template<class RandIt, class Compare>
 void adaptive_merge( RandIt first, RandIt middle, RandIt last, Compare comp
-                , typename iterator_traits<RandIt>::value_type* uninitialized = 0
+                , typename iterator_traits<RandIt>::value_type* uninitialized = BOOST_NULLPTR
                 , typename iter_size<RandIt>::type uninitialized_len = 0)
 {
    ::boost::movelib::detail_adaptive::adaptive_merge_dispatch
@@ -542,7 +542,7 @@ void adaptive_merge( RandIt first, RandIt middle, RandIt last, Compare comp
 //! <b>Caution</b>: Experimental implementation, not production-ready.
 template<std::size_t StackBytes, class RandIt, class Compare>
 void adaptive_merge( RandIt first, RandIt middle, RandIt last, Compare comp
-                , typename iterator_traits<RandIt>::value_type* uninitialized = 0
+                , typename iterator_traits<RandIt>::value_type* uninitialized = BOOST_NULLPTR
                 , typename iter_size<RandIt>::type uninitialized_len = 0)
 {
    ::boost::movelib::detail_adaptive::adaptive_merge_dispatch<StackBytes>

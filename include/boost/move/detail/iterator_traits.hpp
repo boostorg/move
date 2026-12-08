@@ -179,21 +179,6 @@ struct iter_value_impl<Iterator, false>
 
 #endif
 
-template<class Iterator, bool = has_value_type<Iterator>::value, bool = has_iterator_category<Iterator>::value>
-struct iter_category_impl
-{
-   typedef typename Iterator::iterator_category type;
-};
-
-template<class Iterator, bool HasIteratorCategory>
-struct iter_category_impl<Iterator, false, HasIteratorCategory>
-   : std_iter_category<Iterator>
-{};
-
-template<class Iterator>
-struct iter_category_impl<Iterator, true, false>
-{};
-
 //C++20: "pointer" is void if Iterator does not define it
 template<class Iterator, bool = has_pointer<Iterator>::value>
 struct iter_pointer
@@ -224,6 +209,78 @@ struct iter_reference<Iterator, false>
    #endif
 };
 
+//contiguous_iterator_tag can be incomplete (forward declared std::contiguous_iterator_tag):
+//the conversion from a tag pointer only needs the complete type of the tag that is tested.
+yes_type is_contiguous_tag(contiguous_iterator_tag*);
+no_type  is_contiguous_tag(...);
+
+//C++20: an iterator that defines iterator_concept, but no iterator_category. The category is
+//obtained from the concept, as std::iterator_traits does for usual iterators: a contiguous
+//concept is a random access category, and an iterator whose reference is not a reference
+//type (a proxy) is only an input iterator.
+template<class Concept, class Reference
+        , bool = sizeof(is_contiguous_tag(static_cast<Concept*>(BOOST_NULLPTR))) == sizeof(yes_type)
+        , bool = ::boost::move_detail::is_reference<Reference>::value>
+struct concept_to_category
+{
+   typedef std::random_access_iterator_tag type;
+};
+
+template<class Concept, class Reference>
+struct concept_to_category<Concept, Reference, false, true>
+{
+   typedef Concept type;
+};
+
+template<class Concept, class Reference, bool IsContiguous>
+struct concept_to_category<Concept, Reference, IsContiguous, false>
+{
+   typedef std::input_iterator_tag type;
+};
+
+template<class Iterator, bool = has_iterator_concept<Iterator>::value && has_difference_type<Iterator>::value>
+struct concept_iter_category
+{
+   typedef typename concept_to_category
+      < typename Iterator::iterator_concept
+      , typename iter_reference<Iterator>::type>::type type;
+};
+
+template<class Iterator>
+struct concept_iter_category<Iterator, false>
+{};
+
+template<class Iterator, bool = has_iterator_concept<Iterator>::value && has_difference_type<Iterator>::value>
+struct concept_iter_traits
+{
+   typedef typename Iterator::difference_type                  difference_type;
+   typedef typename Iterator::value_type                       value_type;
+   typedef typename iter_pointer<Iterator>::type               pointer;
+   typedef typename iter_reference<Iterator>::type             reference;
+   typedef typename concept_iter_category<Iterator>::type      iterator_category;
+};
+
+template<class Iterator>
+struct concept_iter_traits<Iterator, false>
+{};
+
+template<class Iterator, bool = has_value_type<Iterator>::value, bool = has_iterator_category<Iterator>::value>
+struct iter_category_impl
+{
+   typedef typename Iterator::iterator_category type;
+};
+
+template<class Iterator, bool HasIteratorCategory>
+struct iter_category_impl<Iterator, false, HasIteratorCategory>
+   : std_iter_category<Iterator>
+{};
+
+//A value_type, but no iterator_category: an iterator only if it defines iterator_concept
+template<class Iterator>
+struct iter_category_impl<Iterator, true, false>
+   : concept_iter_category<Iterator>
+{};
+
 template<class Iterator, bool = has_value_type<Iterator>::value
         , bool = has_difference_type<Iterator>::value && has_iterator_category<Iterator>::value>
 struct iterator_traits_impl
@@ -240,9 +297,11 @@ struct iterator_traits_impl<Iterator, false, IsIterator>
    : std_iter_traits<Iterator>
 {};
 
-//A value_type, but no difference_type or iterator_category: not an iterator
+//A value_type, but no difference_type or iterator_category: an iterator only if it
+//defines iterator_concept and difference_type
 template<class Iterator>
 struct iterator_traits_impl<Iterator, true, false>
+   : concept_iter_traits<Iterator>
 {};
 
 //ITER_CONCEPT(Iterator): Iterator::iterator_concept if defined,
@@ -264,11 +323,6 @@ struct iter_concept<Iterator, false, false>
 {
    typedef void type;
 };
-
-//contiguous_iterator_tag can be incomplete (forward declared std::contiguous_iterator_tag):
-//the conversion from a tag pointer only needs the complete type of the tag that is tested.
-yes_type is_contiguous_tag(contiguous_iterator_tag*);
-no_type  is_contiguous_tag(...);
 
 }  //namespace iter_detail {
 

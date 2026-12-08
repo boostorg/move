@@ -69,6 +69,49 @@ struct boost_tag_category_full_iterator
    typedef boost::movelib::contiguous_iterator_tag iterator_category;
 };
 
+//Iterators with iterator_concept, but no iterator_category, pointer or reference (C++20 style)
+template<class Concept>
+struct concept_only_iterator
+{
+   typedef int             value_type;
+   typedef std::ptrdiff_t  difference_type;
+   typedef Concept         iterator_concept;
+
+   int *p;
+
+   concept_only_iterator() : p() {}
+   explicit concept_only_iterator(int *q) : p(q) {}
+   int& operator*() const { return *p; }
+   int* operator->() const { return p; }
+   int& operator[](difference_type n) const { return p[n]; }
+   concept_only_iterator& operator++() { ++p; return *this; }
+   concept_only_iterator  operator++(int) { concept_only_iterator t(*this); ++p; return t; }
+   concept_only_iterator& operator--() { --p; return *this; }
+   concept_only_iterator  operator--(int) { concept_only_iterator t(*this); --p; return t; }
+   concept_only_iterator& operator+=(difference_type n) { p += n; return *this; }
+   concept_only_iterator& operator-=(difference_type n) { p -= n; return *this; }
+   friend concept_only_iterator operator+(concept_only_iterator i, difference_type n) { return concept_only_iterator(i.p + n); }
+   friend concept_only_iterator operator+(difference_type n, concept_only_iterator i) { return concept_only_iterator(i.p + n); }
+   friend concept_only_iterator operator-(concept_only_iterator i, difference_type n) { return concept_only_iterator(i.p - n); }
+   friend difference_type operator-(concept_only_iterator a, concept_only_iterator b) { return a.p - b.p; }
+   friend bool operator==(concept_only_iterator a, concept_only_iterator b) { return a.p == b.p; }
+   friend bool operator!=(concept_only_iterator a, concept_only_iterator b) { return a.p != b.p; }
+   friend bool operator< (concept_only_iterator a, concept_only_iterator b) { return a.p <  b.p; }
+   friend bool operator> (concept_only_iterator a, concept_only_iterator b) { return a.p >  b.p; }
+   friend bool operator<=(concept_only_iterator a, concept_only_iterator b) { return a.p <= b.p; }
+   friend bool operator>=(concept_only_iterator a, concept_only_iterator b) { return a.p >= b.p; }
+};
+
+//operator* returns a proxy (a prvalue): only an input iterator
+struct proxy_concept_iterator
+{
+   typedef int                               value_type;
+   typedef std::ptrdiff_t                    difference_type;
+   typedef std::random_access_iterator_tag   iterator_concept;
+
+   int operator*() const { return 0; }
+};
+
 #if defined(BOOST_MOVE_CONTIGUOUS_ITERATOR_TAG)
 
 struct contiguous_concept_iterator
@@ -233,6 +276,45 @@ int main()
    BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<boost_tag_category_iterator>::value);
    BOOST_MOVE_STATIC_ASSERT((is_same<iterator_traits<int*>::iterator_concept, boost::movelib::contiguous_iterator_tag>::value));
    BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<boost_tag_category_full_iterator>::value);
+
+   //iterator_concept, but no iterator_category: the category is obtained from the concept
+   {
+      typedef concept_only_iterator<boost::movelib::contiguous_iterator_tag> cit;
+      typedef iterator_traits<cit> traits;
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::value_type, int>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::difference_type, std::ptrdiff_t>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::pointer, void>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::reference, int&>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::iterator_category, std::random_access_iterator_tag>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::iter_category<cit>::type, std::random_access_iterator_tag>::value));
+      BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<cit>::value);
+
+      typedef concept_only_iterator<std::bidirectional_iterator_tag> bit;
+      BOOST_MOVE_STATIC_ASSERT((is_same<iterator_traits<bit>::iterator_category, std::bidirectional_iterator_tag>::value));
+      BOOST_MOVE_STATIC_ASSERT(!boost::movelib::is_contiguous_iterator<bit>::value);
+
+      #if !defined(BOOST_NO_CXX11_DECLTYPE)
+      BOOST_MOVE_STATIC_ASSERT((is_same<iterator_traits<proxy_concept_iterator>::reference, int>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<iterator_traits<proxy_concept_iterator>::iterator_category, std::input_iterator_tag>::value));
+      #endif
+
+      #if defined(__cpp_lib_concepts)
+      //The same types as std::iterator_traits (except pointer, which is void if not defined).
+      //std::iterator_traits computes the category from the operations, not from the concept:
+      //"bit" has random access operations, so its std category is random access.
+      typedef std::iterator_traits<cit> std_traits;
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::value_type, std_traits::value_type>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::difference_type, std_traits::difference_type>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::reference, std_traits::reference>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::iterator_category, std_traits::iterator_category>::value));
+      #endif
+
+      int a[2] = { 1, 2 };
+      boost::move_iterator<cit> mi(cit(a + 0));
+      boost::movelib::reverse_iterator<cit> ri(cit(a + 2));
+      if (*mi != 1 || *ri != 2)
+         return 1;
+   }
 
    //A reversed range is not contiguous: the contiguous category of the base iterator
    //is changed to std::random_access_iterator_tag, as std::reverse_iterator does

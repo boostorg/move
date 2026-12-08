@@ -179,18 +179,44 @@ struct iter_value_impl<Iterator, false>
 
 #endif
 
-//C++20: "pointer" is void if Iterator does not define it
+//C++20: if Iterator does not define "pointer", it is the type returned by operator->
+//(void if there is no operator->). Without decltype, it is always void.
 template<class Iterator, bool = has_pointer<Iterator>::value>
 struct iter_pointer
 {
    typedef typename Iterator::pointer type;
 };
 
+#if !defined(BOOST_NO_CXX11_DECLTYPE) && !defined(BOOST_NO_SFINAE_EXPR)
+
+template<class Iterator, class = void>
+struct iter_pointer_arrow
+{
+   typedef void type;
+};
+
+template<class Iterator>
+struct iter_pointer_arrow
+   < Iterator
+   , typename ::boost::move_detail::voider<decltype(iter_lvalue_declval<Iterator>().operator->())>::type>
+{
+   typedef decltype(iter_lvalue_declval<Iterator>().operator->()) type;
+};
+
+template<class Iterator>
+struct iter_pointer<Iterator, false>
+   : iter_pointer_arrow<Iterator>
+{};
+
+#else
+
 template<class Iterator>
 struct iter_pointer<Iterator, false>
 {
    typedef void type;
 };
+
+#endif
 
 //C++20: "reference" is iter_reference_t if Iterator does not define it
 template<class Iterator, bool = has_reference<Iterator>::value>

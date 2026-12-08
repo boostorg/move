@@ -240,6 +240,7 @@ int main()
    BOOST_MOVE_STATIC_ASSERT(!boost::movelib::is_contiguous_iterator<cxx20_style_iterator>::value);
 
    //Fallbacks for C++20 style iterators
+   //No operator->: pointer is void
    BOOST_MOVE_STATIC_ASSERT((is_same<iterator_traits<cxx20_style_iterator>::pointer, void>::value));
    #if !defined(BOOST_NO_CXX11_DECLTYPE)
    BOOST_MOVE_STATIC_ASSERT((is_same<iterator_traits<cxx20_style_iterator>::reference, int&>::value));
@@ -283,7 +284,11 @@ int main()
       typedef iterator_traits<cit> traits;
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::value_type, int>::value));
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::difference_type, std::ptrdiff_t>::value));
+      #if !defined(BOOST_NO_CXX11_DECLTYPE) && !defined(BOOST_NO_SFINAE_EXPR)
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::pointer, int*>::value));   //decltype(operator->())
+      #else
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::pointer, void>::value));
+      #endif
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::reference, int&>::value));
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::iterator_category, std::random_access_iterator_tag>::value));
       BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::iter_category<cit>::type, std::random_access_iterator_tag>::value));
@@ -299,12 +304,13 @@ int main()
       #endif
 
       #if defined(__cpp_lib_concepts)
-      //The same types as std::iterator_traits (except pointer, which is void if not defined).
+      //The same types as std::iterator_traits.
       //std::iterator_traits computes the category from the operations, not from the concept:
       //"bit" has random access operations, so its std category is random access.
       typedef std::iterator_traits<cit> std_traits;
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::value_type, std_traits::value_type>::value));
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::difference_type, std_traits::difference_type>::value));
+      BOOST_MOVE_STATIC_ASSERT((is_same<traits::pointer, std_traits::pointer>::value));
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::reference, std_traits::reference>::value));
       BOOST_MOVE_STATIC_ASSERT((is_same<traits::iterator_category, std_traits::iterator_category>::value));
       #endif
@@ -314,6 +320,10 @@ int main()
       boost::movelib::reverse_iterator<cit> ri(cit(a + 2));
       if (*mi != 1 || *ri != 2)
          return 1;
+      #if !defined(BOOST_NO_CXX11_DECLTYPE) && !defined(BOOST_NO_SFINAE_EXPR)
+      if (ri.operator->() != a + 1)
+         return 1;
+      #endif
    }
 
    //A reversed range is not contiguous: the contiguous category of the base iterator

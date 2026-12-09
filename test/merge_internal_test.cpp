@@ -568,6 +568,71 @@ void test_bufferless_recursive_long()
    }
 }
 
+//Counts the comparisons it makes
+struct counting_key_less
+{
+   explicit counting_key_less(std::size_t &count)
+      : m_count(&count)
+   {}
+
+   template<class T, class U>
+   bool operator()(const T &a, const U &b) const
+   {  ++*m_count; return a.key < b.key;  }
+
+   std::size_t *m_count;
+};
+
+inline std::size_t floor_log2(std::size_t n)
+{
+   std::size_t r = 0u;
+   while(n >>= 1u){
+      ++r;
+   }
+   return r;
+}
+
+//merge_bufferless_ON2 finds the place of each element of the shorter range with
+//a Hwang-Lin probe, so a lopsided merge must make about
+//short*(1+log2(long/short)) comparisons, not the short*log2(long) of a binary
+//search on all of the longer range. Both ranges have equivalent keys, so the
+//stability is checked too. Both directions are tested: range 1 shorter and
+//range 2 shorter.
+void test_bufferless_ON2_lopsided()
+{
+   std::size_t const len_long = 1u << 14u;
+   std::size_t const short_lens[] = { 1u, 3u, 64u, 256u };
+
+   for(std::size_t s = 0u; s != sizeof(short_lens)/sizeof(short_lens[0]); ++s){
+      std::size_t const len_short = short_lens[s];
+      for(unsigned range1_short = 0u; range1_short != 2u; ++range1_short){
+         std::size_t const len1 = range1_short ? len_short : len_long;
+         std::size_t const len2 = range1_short ? len_long  : len_short;
+         std::size_t const n = len1 + len2;
+
+         //Range 1 is spread over the keys of range 2 (pairs of equivalent keys)
+         boost::movelib::unique_ptr<kv[]> p(boost::movelib::make_unique<kv[]>(n));
+         std::size_t const max_key = len_long/2u;
+         for(std::size_t i = 0u; i != len1; ++i){
+            p[i].key = range1_short ? (i*max_key)/len1 : i/2u;
+            p[i].val = i;
+         }
+         for(std::size_t i = 0u; i != len2; ++i){
+            p[len1+i].key = range1_short ? i/2u : (i*max_key)/len2;
+            p[len1+i].val = n + i;
+         }
+
+         boost::movelib::unique_ptr<kv[]> exp(boost::movelib::make_unique<kv[]>(n));
+         std::merge(p.get(), p.get()+len1, p.get()+len1, p.get()+n, exp.get(), key_less());
+
+         std::size_t count = 0u;
+         boost::movelib::merge_bufferless_ON2(p.get(), p.get()+len1, p.get()+n, counting_key_less(count));
+
+         BOOST_TEST(std::equal(p.get(), p.get()+n, exp.get()));
+         BOOST_TEST(count <= len_short*(floor_log2(len_long/len_short) + 3u));
+      }
+   }
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 //
 //                        merge_adaptive_ONsqrtN
@@ -685,6 +750,7 @@ int main()
    test_buffered_merge();
    test_bufferless_merges();
    test_bufferless_recursive_long();
+   test_bufferless_ON2_lopsided();
    test_merge_adaptive_ONsqrtN();
    test_merge_adaptive_ONsqrtN_many_groups();
 

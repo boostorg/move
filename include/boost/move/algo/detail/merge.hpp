@@ -633,20 +633,32 @@ void buffered_merge
 //
 // When range 2 is the shorter one the same is done from the other end.
 //
-// Only one binary search and one rotation are paid per element of the shorter
-// range, so the comparisons are about min*log(max), which is very few when one
-// range is much shorter than the other. The quadratic term is paid on the
-// shorter range alone, so this beats the recursive merge below while that range
-// stays near sqrt(len1+len2).
+// Only one search and one rotation are paid per element of the shorter range.
+// The search is a Hwang-Lin probe (see hwang_lin_lower_bound) with a stride of
+// (remaining longer)/(remaining shorter), recomputed for each element. So the
+// comparisons are about min*(1+log2(max/min)) instead of the min*log2(max) of a
+// binary search on all of the longer range, which is very few when one range is
+// much shorter than the other. The quadratic term is paid on the shorter range
+// alone, so this beats the recursive merge below while that range stays near
+// sqrt(len1+len2).
 //
 //Complexity: min(len1,len2)^2 + max(len1,len2)
+template<class SizeType>
+inline SizeType merge_ON2_stride(SizeType const len_long, SizeType const len_short)
+{
+   SizeType const stride = SizeType(len_long/len_short);
+   return stride ? stride : SizeType(1u);
+}
+
 template<class RandIt, class Compare>
 void merge_bufferless_ON2(RandIt first, RandIt middle, RandIt last, Compare comp)
 {
+   typedef typename iter_size<RandIt>::type size_type;
    if((middle - first) < (last - middle)){
       while(first != middle){
          RandIt const old_last1 = middle;
-         middle = boost::movelib::lower_bound(middle, last, *first, comp);
+         middle = boost::movelib::hwang_lin_lower_bound
+            (middle, last, *first, comp, merge_ON2_stride(size_type(last - middle), size_type(middle - first)));
          first = rotate_gcd(first, old_last1, middle);
          if(middle == last){
             break;
@@ -658,7 +670,8 @@ void merge_bufferless_ON2(RandIt first, RandIt middle, RandIt last, Compare comp
    }
    else{
       while(middle != last){
-         RandIt p = boost::movelib::upper_bound(first, middle, last[-1], comp);
+         RandIt p = boost::movelib::hwang_lin_upper_bound
+            (first, middle, last[-1], comp, merge_ON2_stride(size_type(middle - first), size_type(last - middle)));
          last = rotate_gcd(p, middle, last);
          middle = p;
          if(middle == first){

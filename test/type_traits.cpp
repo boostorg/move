@@ -323,10 +323,7 @@ void test()
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_constructible<abstract_trivial>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_move_constructible<abstract_trivial>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_move_constructible<abstract_trivial>::value));
-   //The C++03 checks can not detect that an abstract class can not be constructed
-   #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS) || defined(BOOST_MOVE_TT_CXX11_IS_COPY_CONSTRUCTIBLE)
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_copy_constructible<abstract_trivial>::value));
-   #endif
 }
 
 }  //namespace pod_with_deleted_member_test

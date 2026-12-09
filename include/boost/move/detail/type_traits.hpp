@@ -68,6 +68,7 @@
 // BOOST_MOVE_HAS_NOTHROW_COPY(T) should evaluate to true if T(t) can not throw
 // BOOST_MOVE_HAS_NOTHROW_ASSIGN(T) should evaluate to true if t = u can not throw
 // BOOST_MOVE_IS_ENUM(T) should evaluate to true it t is a union type.
+// BOOST_MOVE_IS_ABSTRACT(T) should evaluate to true if T is an abstract class.
 // BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) should evaluate to true if T has a non-throwing move constructor.
 // BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) should evaluate to true if T has a non-throwing move assignment operator.
 //
@@ -98,6 +99,7 @@
 #   endif
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
+#   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
 //MSVC 11.0 and 12.0 (Visual 2012 and 2013) __has_trivial_move_constructor/assign
 //return false for all types, even PODs. From MSVC 14.1 (Visual 2017) the trivially
 //and nothrow constructible/assignable intrinsics are exact. The older definitions
@@ -148,6 +150,11 @@
 //    BOOST_MOVE_IS_ENUM
 #   if BOOST_MOVE_HAS_TRAIT(is_enum)
 #     define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
+#   endif
+
+//    BOOST_MOVE_IS_ABSTRACT
+#   if BOOST_MOVE_HAS_TRAIT(is_abstract)
+#     define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
 #   endif
 
 //    BOOST_MOVE_IS_POD
@@ -365,6 +372,7 @@
 #  endif
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
+#   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
 
 // BOOST_MOVE_ALIGNMENT_OF
 #   if (!defined(unix) && !defined(__unix__)) || defined(__LP64__)
@@ -389,6 +397,7 @@
 #   define BOOST_MOVE_HAS_NOTHROW_ASSIGN(T) (__has_nothrow_assign(T) || ::boost::move_detail::is_pod<T>::value)
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
+#   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
 #   define BOOST_MOVE_ALIGNMENT_OF(T) __alignof__(T)
 #endif
 
@@ -405,6 +414,7 @@
 #   define BOOST_MOVE_HAS_NOTHROW_ASSIGN(T) (__has_nothrow_assign(T) || ::boost::move_detail::is_pod<T>::value)
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
+#   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
 #   define BOOST_MOVE_ALIGNMENT_OF(T) alignof(T)
 
 #endif
@@ -1494,6 +1504,9 @@ struct is_copy_constructible_impl
       static yes_type test(const U&, decltype(U(source<U>()))* = BOOST_NULLPTR);
       static const bool value = is_not_abstract_for_cast<T>::value && sizeof(test(source<T>())) == sizeof(yes_type);
       #endif
+   #elif defined(BOOST_MOVE_IS_ABSTRACT)
+   //An abstract class can not be constructed
+   static const bool value = !BOOST_MOVE_IS_ABSTRACT(T) && !has_boost_move_no_copy_constructor_or_assign_type<T>::value;
    #else
    static const bool value = !has_boost_move_no_copy_constructor_or_assign_type<T>::value;
    #endif

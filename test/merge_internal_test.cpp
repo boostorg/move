@@ -203,7 +203,7 @@ void test_op_merge_right()
 ///////////////////////////////////////////////////////////////////////////////
 
 template<class Op, class Compare>
-void test_op_merge_with_right_placed_one(const merge_case &c, Op op, Compare comp, bool range1_first)
+void test_op_merge_with_right_placed_one(const merge_case &c, Op op, Compare comp, bool range1_first, bool search)
 {
    std::size_t const n = c.len1 + c.len2;
 
@@ -215,7 +215,12 @@ void test_op_merge_with_right_placed_one(const merge_case &c, Op op, Compare com
    fill_buffer(d, c.len1);               //The free run, overwritten by the merge
    fill_from(d+c.len1, c.range2, c.len2);
 
-   boost::movelib::op_merge_with_right_placed(o, o+c.len1, d, d+c.len1, d+n, comp, op);
+   if(search){
+      boost::movelib::op_merge_with_right_placed_search(o, o+c.len1, d, d+c.len1, d+n, comp, op);
+   }
+   else{
+      boost::movelib::op_merge_with_right_placed(o, o+c.len1, d, d+c.len1, d+n, comp, op);
+   }
 
    kv exp[2u*MaxLen];
    c.expected(exp, range1_first);
@@ -226,7 +231,7 @@ void test_op_merge_with_right_placed_one(const merge_case &c, Op op, Compare com
 
 //    [ range 1 ][   free   ],   range 2 elsewhere  ->  [    merged    ]
 template<class Op, class Compare>
-void test_op_merge_with_left_placed_one(const merge_case &c, Op op, Compare comp, bool range1_first)
+void test_op_merge_with_left_placed_one(const merge_case &c, Op op, Compare comp, bool range1_first, bool search)
 {
    std::size_t const n = c.len1 + c.len2;
 
@@ -238,7 +243,12 @@ void test_op_merge_with_left_placed_one(const merge_case &c, Op op, Compare comp
    fill_buffer(d+c.len1, c.len2);        //The free run, overwritten by the merge
    fill_from(o, c.range2, c.len2);
 
-   boost::movelib::op_merge_with_left_placed(d, d+c.len1, d+n, o, o+c.len2, comp, op);
+   if(search){
+      boost::movelib::op_merge_with_left_placed_search(d, d+c.len1, d+n, o, o+c.len2, comp, op);
+   }
+   else{
+      boost::movelib::op_merge_with_left_placed(d, d+c.len1, d+n, o, o+c.len2, comp, op);
+   }
 
    kv exp[2u*MaxLen];
    c.expected(exp, range1_first);
@@ -257,12 +267,16 @@ void test_op_merge_with_placed()
          for(unsigned pat = 0u; pat != max_key_pattern; ++pat){
             merge_case c;
             c.build(n, mask, key_pattern(pat));
-            test_op_merge_with_right_placed_one(c, move_op(), comp, true);
-            test_op_merge_with_right_placed_one(c, swap_op(), comp, true);
-            test_op_merge_with_right_placed_one(c, move_op(), acomp, false);
-            test_op_merge_with_left_placed_one (c, move_op(), comp, true);
-            test_op_merge_with_left_placed_one (c, swap_op(), comp, true);
-            test_op_merge_with_left_placed_one (c, move_op(), acomp, false);
+            //The _search versions are tested at every length ratio here, as
+            //op_buffered_merge only uses them above AdaptiveMergeSearchRatio
+            for(unsigned search = 0u; search != 2u; ++search){
+               test_op_merge_with_right_placed_one(c, move_op(), comp, true, search != 0u);
+               test_op_merge_with_right_placed_one(c, swap_op(), comp, true, search != 0u);
+               test_op_merge_with_right_placed_one(c, move_op(), acomp, false, search != 0u);
+               test_op_merge_with_left_placed_one (c, move_op(), comp, true, search != 0u);
+               test_op_merge_with_left_placed_one (c, swap_op(), comp, true, search != 0u);
+               test_op_merge_with_left_placed_one (c, move_op(), acomp, false, search != 0u);
+            }
          }
       }
    }
@@ -633,6 +647,64 @@ void test_bufferless_ON2_lopsided()
    }
 }
 
+//When the placed half is at least AdaptiveMergeSearchRatio times longer than
+//the buffered one, op_buffered_merge uses the op_merge_with_*_placed_search
+//versions, so the comparisons must be about short*(1+log2(long/short)), not
+//short+long. Both directions and both operations are tested. The shortest
+//"long" range is below the ratio, so it only checks the order.
+template<class Op>
+void test_buffered_merge_lopsided_one(Op op)
+{
+   std::size_t const len_long = 1u << 14u;
+   std::size_t const short_lens[] = { 1u, 3u, 64u, 256u, 1024u };
+
+   for(std::size_t s = 0u; s != sizeof(short_lens)/sizeof(short_lens[0]); ++s){
+      std::size_t const len_short = short_lens[s];
+      bool const above_ratio = len_long/len_short >= boost::movelib::AdaptiveMergeSearchRatio;
+      for(unsigned range1_short = 0u; range1_short != 2u; ++range1_short){
+         std::size_t const len1 = range1_short ? len_short : len_long;
+         std::size_t const len2 = range1_short ? len_long  : len_short;
+         std::size_t const n = len1 + len2;
+
+         //The shorter range is spread over the keys of the longer one (pairs
+         //of equivalent keys)
+         boost::movelib::unique_ptr<kv[]> p(boost::movelib::make_unique<kv[]>(n));
+         std::size_t const max_key = len_long/2u;
+         for(std::size_t i = 0u; i != len1; ++i){
+            p[i].key = range1_short ? (i*max_key)/len1 : i/2u;
+            p[i].val = i;
+         }
+         for(std::size_t i = 0u; i != len2; ++i){
+            p[len1+i].key = range1_short ? i/2u : (i*max_key)/len2;
+            p[len1+i].val = n + i;
+         }
+
+         boost::movelib::unique_ptr<kv[]> exp(boost::movelib::make_unique<kv[]>(n));
+         std::merge(p.get(), p.get()+len1, p.get()+len1, p.get()+n, exp.get(), key_less());
+
+         boost::movelib::unique_ptr<kv[]> buf(boost::movelib::make_unique<kv[]>(len_short));
+         boost::movelib::adaptive_xbuf<kv, kv*, std::size_t> xbuf(buf.get(), len_short);
+
+         std::size_t count = 0u;
+         boost::movelib::op_buffered_merge(p.get(), p.get()+len1, p.get()+n, counting_key_less(count), op, xbuf);
+         xbuf.clear();
+
+         BOOST_TEST(std::equal(p.get(), p.get()+n, exp.get()));
+         if(above_ratio){
+            //One comparison to check the order of the halves and a binary
+            //search to trim the buffered one, then the merge itself
+            BOOST_TEST(count <= 2u + floor_log2(len_short) + len_short*(floor_log2(len_long/len_short) + 3u));
+         }
+      }
+   }
+}
+
+void test_buffered_merge_lopsided()
+{
+   test_buffered_merge_lopsided_one(move_op());
+   test_buffered_merge_lopsided_one(swap_op());
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 //
 //                        merge_adaptive_ONsqrtN
@@ -751,6 +823,7 @@ int main()
    test_bufferless_merges();
    test_bufferless_recursive_long();
    test_bufferless_ON2_lopsided();
+   test_buffered_merge_lopsided();
    test_merge_adaptive_ONsqrtN();
    test_merge_adaptive_ONsqrtN_many_groups();
 

@@ -566,6 +566,12 @@ inline void op_merge_right
 //                   [ range 1 ][  free   ]
 //                -> [       merged       ]
 //
+// When the placed half is at least AdaptiveMergeSearchRatio times longer than
+// the buffered one, the op_merge_with_*_placed_search versions are used: they
+// search the place of each buffered element instead of passing the placed
+// elements one comparison at a time. Below that ratio the plain versions make
+// fewer comparisons, and they are faster.
+//
 // The half that goes to "xbuf" is always moved there, so its previous contents
 // are lost whatever "op" is, and on return it holds that many moved-from
 // elements. "op" only places the elements of the merge itself.
@@ -573,6 +579,8 @@ inline void op_merge_right
 // "xbuf" is any of the buffer types of this header: adaptive_xbuf, which owns
 // raw storage and constructs the elements it is given, or range_xbuf, which is
 // a range of elements that already exist.
+static const std::size_t AdaptiveMergeSearchRatio = 32u;
+
 template<class RandIt, class Compare, class Op, class Buf>
 void op_buffered_merge
       ( RandIt first, RandIt const middle, RandIt last
@@ -585,15 +593,29 @@ void op_buffered_merge
       size_type const len2 = size_type(last-middle);
       if(len1 <= len2){
          first = boost::movelib::upper_bound(first, middle, *middle, comp);
-         xbuf.move_assign(first, size_type(middle-first));
-         op_merge_with_right_placed
-            (xbuf.data(), xbuf.end(), first, middle, last, comp, op);
+         size_type const len_buf = size_type(middle-first);
+         xbuf.move_assign(first, len_buf);
+         if(len2/len_buf >= AdaptiveMergeSearchRatio){
+            op_merge_with_right_placed_search
+               (xbuf.data(), xbuf.end(), first, middle, last, comp, op);
+         }
+         else{
+            op_merge_with_right_placed
+               (xbuf.data(), xbuf.end(), first, middle, last, comp, op);
+         }
       }
       else{
          last = boost::movelib::lower_bound(middle, last, middle[-1], comp);
-         xbuf.move_assign(middle, size_type(last-middle));
-         op_merge_with_left_placed
-            (first, middle, last, xbuf.data(), xbuf.end(), comp, op);
+         size_type const len_buf = size_type(last-middle);
+         xbuf.move_assign(middle, len_buf);
+         if(len1/len_buf >= AdaptiveMergeSearchRatio){
+            op_merge_with_left_placed_search
+               (first, middle, last, xbuf.data(), xbuf.end(), comp, op);
+         }
+         else{
+            op_merge_with_left_placed
+               (first, middle, last, xbuf.data(), xbuf.end(), comp, op);
+         }
       }
    }
 }
@@ -871,6 +893,55 @@ inline void op_merge_with_left_placed
    , Compare comp, Op op)
 {
    op_merge_with_right_placed
+      ( (make_reverse_iterator)(r_last), (make_reverse_iterator)(r_first)
+      , (make_reverse_iterator)(dest_last)
+      , (make_reverse_iterator)(last), (make_reverse_iterator)(first)
+      , (make_inverse)(comp), op);
+}
+
+// Same result and same "op" calls as op_merge_with_right_placed, but for a range
+// 1 much shorter than range 2. op_merge_with_right_placed makes one comparison
+// for each element of range 2 it passes. This one finds with a Hwang-Lin probe
+// (see hwang_lin_lower_bound) the elements of range 2 that go before the next
+// element of range 1, and places them as one run. The comparisons are about
+// len1*(1+log2(len2/len1)) instead of len1+len2.
+template <class Compare, class RandIt, class RandItDest, class Op>
+void op_merge_with_right_placed_search
+   ( RandIt first, RandIt const last
+   , RandItDest dest_first, RandItDest r_first, RandItDest const r_last
+   , Compare comp, Op op)
+{
+   typedef typename iter_size<RandItDest>::type size_type;
+   assert((last - first) == (r_first - dest_first));
+   while(first != last){
+      size_type const len_placed = size_type(r_last - r_first);
+      size_type stride = size_type(len_placed/size_type(last - first));
+      stride = stride ? stride : size_type(1u);
+      RandItDest const r_mid = boost::movelib::hwang_lin_lower_bound(r_first, r_last, *first, comp, stride);
+      dest_first = op(forward_t(), r_first, r_mid, dest_first);
+      r_first = r_mid;
+      if(r_first == r_last){
+         RandItDest end = op(forward_t(), first, last, dest_first);
+         assert(end == r_last);
+         boost::movelib::ignore(end);
+         return;
+      }
+      op(first, dest_first);
+      ++first;
+      ++dest_first;
+   }
+   // Remaining [r_first, r_last) already in the correct place
+}
+
+// Mirror image of op_merge_with_right_placed_search, as op_merge_with_left_placed
+// is the mirror image of op_merge_with_right_placed.
+template <class Compare, class Op, class RandIt, class RandItDest>
+inline void op_merge_with_left_placed_search
+   ( RandItDest const first, RandItDest last, RandItDest dest_last
+   , RandIt const r_first, RandIt r_last
+   , Compare comp, Op op)
+{
+   op_merge_with_right_placed_search
       ( (make_reverse_iterator)(r_last), (make_reverse_iterator)(r_first)
       , (make_reverse_iterator)(dest_last)
       , (make_reverse_iterator)(last), (make_reverse_iterator)(first)

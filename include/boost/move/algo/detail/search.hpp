@@ -88,7 +88,8 @@ RandIt gallop_upper_bound
    if(step > len){
       step = len;
    }
-   return boost::movelib::upper_bound(first+prev, first+step, key, comp);
+   //first[prev] was already found not greater than "key" (if prev is not 0)
+   return boost::movelib::upper_bound(first+size_type(prev + (prev != 0u)), first+step, key, comp);
 }
 
 //First element of [first, last) that is not less than "key" (as lower_bound).

@@ -616,6 +616,10 @@
 //so it is trivially move constructible and assignable if it is trivially copy constructible
 //and assignable. A type with move emulation has a move constructor and a move assignment
 //that are not trivial.
+//Limitation: boost::move(x) is a non-const lvalue for a type without move emulation, so
+//a constructor or assignment template with a "U&" parameter can be selected instead of
+//the trivial copy constructor or assignment. Then the traits are true, and memmove is
+//used where boost::move calls the template. This can not be detected in C++03.
 #define BOOST_MOVE_NO_MOVE_EMULATION_AND(T, TRAIT)\
    (!::boost::move_detail::has_move_emulation_enabled_impl<T>::value && (TRAIT))
 

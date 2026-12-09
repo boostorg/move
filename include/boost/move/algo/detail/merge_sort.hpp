@@ -224,23 +224,25 @@ template<typename RandIt, typename Pointer,
 void stable_sort_ONlogN_recursive(RandIt first, RandIt last, Pointer buffer, Distance buffer_size, Compare comp)
 {
    typedef typename iter_size<RandIt>::type  size_type;
-   if (size_type(last - first) <= size_type(MergeSortInsertionSortThreshold)) {
+   const size_type len = size_type(last - first);
+   if (len <= size_type(MergeSortInsertionSortThreshold)) {
       insertion_sort(first, last, comp);
    }
    else {
-      const size_type len = size_type(last - first) / 2u;
-      const RandIt middle = first + len;
-      if (len > ((buffer_size+1)/2)){
-         stable_sort_ONlogN_recursive(first, middle, buffer, buffer_size, comp);
-         stable_sort_ONlogN_recursive(middle, last, buffer, buffer_size, comp);
-      }
-      else{
+      const size_type short_half = size_type(len/2u);
+      const RandIt middle = first + short_half;
+      const size_type long_half = size_type(len - short_half);
+      if (size_type(long_half - long_half/2u) <= size_type(buffer_size)){
          merge_sort_with_constructed_buffer(first, middle, comp, buffer);
          merge_sort_with_constructed_buffer(middle, last, comp, buffer);
       }
+      else{
+         stable_sort_ONlogN_recursive(first, middle, buffer, buffer_size, comp);
+         stable_sort_ONlogN_recursive(middle, last, buffer, buffer_size, comp);
+      }
       merge_adaptive_ONlogN_recursive(first, middle, last,
-         size_type(middle - first),
-         size_type(last - middle),
+         short_half,
+         long_half,
          buffer, buffer_size,
          comp);
    }

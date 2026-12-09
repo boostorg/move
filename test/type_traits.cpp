@@ -225,6 +225,25 @@ void test()
 namespace pod_with_deleted_member_test
 {
 
+//The copy operations are trivial but private. There are no move operations,
+//so the move traits use the copy operations.
+#if !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+class private_copy
+{
+   private_copy(const private_copy&) = default;
+   private_copy& operator=(const private_copy&) = default;
+   public:
+   private_copy();
+   int i;
+};
+#endif
+
+//The implicit copy and move operations are not trivial (virtual function)
+struct abstract_trivial
+{
+   virtual void f() = 0;
+};
+
 void test()
 {
    //The trivial and nothrow traits are still true for POD types
@@ -290,6 +309,24 @@ void test()
    #endif   //!defined(BOOST_NO_CXX11_DEFAULTED_MOVES)
    #endif   //defined(BOOST_MOVE_TT_CXX11_IS_MOVE_CONSTRUCTIBLE) && defined(BOOST_MOVE_TT_CXX11_IS_MOVE_ASSIGNABLE)
    #endif   //!defined(BOOST_NO_CXX11_DELETED_FUNCTIONS) && !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+
+   #if !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_constructible<private_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_assignable<private_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_copy_constructible<private_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_copy_assignable<private_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_move_constructible<private_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_move_assignable<private_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_move_constructible<private_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_move_assignable<private_copy>::value));
+   #endif
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_copy_constructible<abstract_trivial>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_move_constructible<abstract_trivial>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_move_constructible<abstract_trivial>::value));
+   //The C++03 checks can not detect that an abstract class can not be constructed
+   #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS) || defined(BOOST_MOVE_TT_CXX11_IS_COPY_CONSTRUCTIBLE)
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_copy_constructible<abstract_trivial>::value));
+   #endif
 }
 
 }  //namespace pod_with_deleted_member_test
@@ -993,6 +1030,13 @@ struct deleted_dtor
 };
 #endif
 
+#if !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+class private_dtor
+{
+   ~private_dtor() = default;
+};
+#endif
+
 void test()
 {
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_destructible<int>::value));
@@ -1003,6 +1047,14 @@ void test()
    //Some intrinsics report deleted destructors as trivial
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_destructible<deleted_dtor>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_destructible<deleted_dtor[2]>::value));
+   #endif
+   #if !defined(BOOST_NO_CXX11_DEFAULTED_FUNCTIONS)
+   //The destructor is trivial but private
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_destructible<private_dtor>::value));
+   #endif
+   #if defined(BOOST_MOVE_TT_EXACT_TRIVIAL_DESTRUCTOR)
+   //An array of unknown bound can not be destroyed, as std::is_trivially_destructible
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_destructible<int[]>::value));
    #endif
 }
 

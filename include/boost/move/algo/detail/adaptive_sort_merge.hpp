@@ -299,7 +299,8 @@ typename iter_size<RandIt>::type
    typedef typename iterator_traits<RandItKeys>::value_type key_type;
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(ix_first_block <= ix_last_block);
    size_type ix_min_block = 0u;
-   for (size_type szt_i = ix_first_block; szt_i < ix_last_block; ++szt_i) {
+   //Block 0 is the first candidate: do not compare it with itself
+   for (size_type szt_i = size_type(ix_first_block + (ix_first_block == 0u)); szt_i < ix_last_block; ++szt_i) {
       const value_type &min_val = first[size_type(ix_min_block*l_block)];
       const value_type &cur_val = first[size_type(szt_i*l_block)];
       const key_type   &min_key = key_first[ix_min_block];

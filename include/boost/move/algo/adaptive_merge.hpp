@@ -83,6 +83,7 @@ inline void adaptive_merge_combine_blocks( RandIt first
                                       , typename iter_size<RandIt>::type l_block
                                       , bool use_internal_buf
                                       , bool xbuf_used
+                                      , bool local_keys
                                       , Compare comp
                                       , XBuf & xbuf
                                       )
@@ -93,7 +94,9 @@ inline void adaptive_merge_combine_blocks( RandIt first
    size_type const l_combine  = size_type(len-collected);
    size_type const l_combine1 = size_type(len1-collected);
 
-   if(n_keys){
+   //"local_keys": no key was collected because the blocks are few enough to be
+   //tagged with the local unsigned char keys below
+   if(n_keys || local_keys){
       RandIt const first_data = first+collected;
       RandIt const keys = first;
       BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   A combine: ", len);
@@ -372,6 +375,13 @@ void adaptive_merge_impl
       //internal buffer is needed so l_intbuf will remain 0.
       size_type l_intbuf = 0;
       size_type n_keys = adaptive_merge_n_keys_intbuf(l_block, len1, len2, xbuf, l_intbuf);
+      //If the blocks are few enough, the combine step tags them with the local
+      //unsigned char keys of adaptive_merge_combine_blocks, so the keys are not
+      //collected (and later not sorted and merged back): only the internal buffer is.
+      bool local_keys = n_keys && size_type(size_type(len-l_intbuf)/l_block + 1u) <= AdaptiveLocalKeyCount;
+      if(local_keys){
+         n_keys = 0u;
+      }
       size_type const to_collect = size_type(l_intbuf+n_keys);
       //Try to extract needed unique values from the first range
       size_type const collected  = collect_unique(first, first+len1, to_collect, comp, xbuf, collect_sorted_t());
@@ -391,6 +401,8 @@ void adaptive_merge_impl
       //If not enough keys but more than minimum, adjust the internal buffer and key count
       bool use_internal_buf = collected == to_collect;
       if (!use_internal_buf){
+         //The collected values are used as keys
+         local_keys = false;
          l_intbuf = 0u;
          n_keys = collected;
          l_block  = lblock_for_combine(l_intbuf, n_keys, len, use_internal_buf);
@@ -400,7 +412,7 @@ void adaptive_merge_impl
 
       bool const xbuf_used = collected == to_collect && xbuf.capacity() >= l_block;
       //Merge trailing elements using smart merges
-      adaptive_merge_combine_blocks(first, len1, len2, collected,   n_keys, l_block, use_internal_buf, xbuf_used, comp, xbuf);
+      adaptive_merge_combine_blocks(first, len1, len2, collected,   n_keys, l_block, use_internal_buf, xbuf_used, local_keys, comp, xbuf);
       //Merge buffer and keys with the rest of the values
       adaptive_merge_final_merge   (first, len1, len2, collected, l_intbuf, l_block, use_internal_buf, xbuf_used, comp, xbuf);
    }

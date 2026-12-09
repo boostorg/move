@@ -15,6 +15,7 @@
 
 #include <boost/config.hpp>
 
+#include <boost/move/algo/adaptive_merge.hpp>
 #include <boost/move/algo/detail/merge.hpp>
 #include <boost/move/algo/predicate.hpp>
 #include <boost/move/core.hpp>
@@ -813,6 +814,54 @@ void test_merge_adaptive_ONsqrtN_many_groups()
    }
 }
 
+///////////////////////////////////////////////////////////////////////////////
+//
+//                              adaptive_merge
+//
+//    Its correctness is tested by adaptive_merge_test and adaptive_merge_cover_test.
+//    Those define BOOST_MOVE_ADAPTIVE_SORT_INVARIANTS, whose checks also compare,
+//    so its comparison count is tested here.
+//
+///////////////////////////////////////////////////////////////////////////////
+
+//When the blocks are few enough to be tagged with the local keys, adaptive_merge
+//collects no key from the first range, so it does not sort them and merge them
+//back either. Without additional memory that saves about 0.2-0.35 comparisons per
+//element in these lengths (measured 1.64-1.93 before, 1.44-1.59 after, with fully
+//interleaved ranges).
+void test_adaptive_merge_local_keys()
+{
+   const std::size_t lens[][2] =
+      { {600u, 600u}, {300u, 900u}, {900u, 300u}, {2000u, 2000u} };
+
+   for(std::size_t i = 0; i != sizeof(lens)/sizeof(*lens); ++i){
+      const std::size_t len1 = lens[i][0];
+      const std::size_t len2 = lens[i][1];
+      const std::size_t len  = std::size_t(len1+len2);
+      //There are few enough blocks for the local keys
+      BOOST_TEST(len/boost::movelib::ceil_sqrt(len) + 1u <= boost::movelib::detail_adaptive::AdaptiveLocalKeyCount);
+
+      boost::movelib::unique_ptr<order_perf_type[]> elements(new order_perf_type[len]);
+      for(std::size_t j = 0; j != len1; ++j){
+         elements[j].key = (j*len)/len1;
+         elements[j].val = j;
+      }
+      for(std::size_t j = 0; j != len2; ++j){
+         elements[len1+j].key = (j*len)/len2 + 1u;
+         elements[len1+j].val = len + j;
+      }
+
+      order_perf_type::reset_stats();
+      boost::movelib::adaptive_merge<0u>
+         (elements.get(), elements.get()+len1, elements.get()+len, order_type_less());
+      //Read before is_order_type_ordered, which also compares
+      const boost::ulong_long_type num_compare = order_perf_type::num_compare;
+
+      BOOST_TEST(is_order_type_ordered(elements.get(), len));
+      BOOST_TEST(num_compare*100u <= len*162u);
+   }
+}
+
 int main()
 {
    test_op_merge_left();
@@ -826,6 +875,7 @@ int main()
    test_buffered_merge_lopsided();
    test_merge_adaptive_ONsqrtN();
    test_merge_adaptive_ONsqrtN_many_groups();
+   test_adaptive_merge_local_keys();
 
    return ::boost::report_errors();
 }

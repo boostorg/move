@@ -85,9 +85,12 @@ void test_merge( std::size_t len1, std::size_t len2, std::size_t num_keys1, std:
 
 //Number of unique values adaptive_merge_impl tries to collect from the first range.
 //It is zero when the additional memory also holds the integral keys of the blocks.
+//When the blocks are few enough to be tagged with the local keys, only the
+//internal buffer is collected.
 std::size_t keys_to_collect(std::size_t len1, std::size_t len2, std::size_t xbuf_len)
 {
-   std::size_t l_block = ceil_sqrt(std::size_t(len1+len2));
+   const std::size_t len = std::size_t(len1+len2);
+   std::size_t l_block = ceil_sqrt(len);
    const std::size_t l_intbuf = xbuf_len >= l_block ? 0u : l_block;
 
    //Each element of the memory that is left after the block buffer holds this
@@ -99,6 +102,9 @@ std::size_t keys_to_collect(std::size_t len1, std::size_t len2, std::size_t xbuf
 
    if(xbuf_len > l_block){
       l_block = xbuf_len;
+   }
+   if((len-l_intbuf)/l_block + 1u <= local_key_count){
+      return l_intbuf;
    }
    return std::size_t
       (l_intbuf + adaptive_merge_n_keys_without_external_keys(l_block, len1, len2, l_intbuf));

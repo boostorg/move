@@ -213,9 +213,16 @@ void merge_sort_with_constructed_buffer( RandIt first, RandIt last, Compare comp
 
       merge_sort_copy(half_it, last, buffer, comp);
       merge_sort_copy(first, half_it, rest_it, comp);
-      merge_with_right_placed
-         (buffer, buffer + rest
-         , first, rest_it, last, antistable<Compare>(comp));
+      //Shortcut: check if halves are already in order
+      if(!comp(*buffer, last[-1])){
+         ::boost::move(rest_it, last, first);
+         ::boost::move(buffer, buffer + rest, half_it);
+      }
+      else{
+         merge_with_right_placed
+            (buffer, buffer + rest
+            , first, rest_it, last, antistable<Compare>(comp));
+      }
    }
 }
 

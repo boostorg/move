@@ -1052,10 +1052,10 @@ void test()
    //The destructor is trivial but private
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_destructible<private_dtor>::value));
    #endif
-   #if defined(BOOST_MOVE_TT_EXACT_TRIVIAL_DESTRUCTOR)
-   //An array of unknown bound can not be destroyed, as std::is_trivially_destructible
+   //An array of unknown bound can not be destroyed
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_destructible<int[]>::value));
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_destructible<int[]>::value));
-   #endif
+   BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_trivially_destructible<pod_struct[]>::value));
 }
 
 }  //namespace destructible_test

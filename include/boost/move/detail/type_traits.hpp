@@ -678,7 +678,8 @@
    #define BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T)   (::boost::move_detail::is_destructible<T>::value &&\
                                                       BOOST_MOVE_TT_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T)))
 #else
-   #define BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T)   ::boost::move_detail::is_pod<T>::value
+   #define BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T)   (::boost::move_detail::is_destructible<T>::value &&\
+                                                      ::boost::move_detail::is_pod<T>::value)
 #endif
 
 //BOOST_MOVE_IS_TRIVIALLY_COPYABLE is only defined when the result is exact: the intrinsic,
@@ -1603,6 +1604,13 @@ template <class T>
 struct is_destructible_impl<T, true>
 {
    static const bool value = true;
+};
+
+//An array of unknown bound can not be destroyed
+template <class T>
+struct is_destructible_impl<T[], false>
+{
+   static const bool value = false;
 };
 
 template <class T>

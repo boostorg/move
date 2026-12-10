@@ -330,8 +330,67 @@ struct iterator_traits_impl<Iterator, true, false>
    : concept_iter_traits<Iterator>
 {};
 
+//An iterator without member types (e.g. C++20 std::common_iterator) can be described by
+//a std::iterator_traits specialization. Its iterator_concept (or iterator_category) is
+//read directly, without deriving from std::iterator_traits: if std::iterator_traits is not
+//defined in this translation unit (<iterator> is not included), it is an incomplete type
+//and the test fails without an error. A type that has a std::iterator_traits specialization
+//is declared with it, so the result does not depend on the point of use. Before C++17 the
+//primary std::iterator_traits of a class without member types can give a hard error, so
+//these iterators have no traversal (void). Types with a member value_type are not read:
+//the C++20 primary template deduces their category only if it is defined.
+#if BOOST_CXX_VERSION >= 201703L
+
+template<class T>
+struct has_std_iter_concept
+{
+   template<class U> static yes_type test(type_tag<typename std::iterator_traits<U>::iterator_concept>*);
+   template<class U> static no_type  test(...);
+   static const bool value = sizeof(test<T>(BOOST_NULLPTR)) == sizeof(yes_type);
+};
+
+template<class T>
+struct has_std_iter_category
+{
+   template<class U> static yes_type test(type_tag<typename std::iterator_traits<U>::iterator_category>*);
+   template<class U> static no_type  test(...);
+   static const bool value = sizeof(test<T>(BOOST_NULLPTR)) == sizeof(yes_type);
+};
+
+template< class Iterator
+        , bool = !has_value_type<Iterator>::value && has_std_iter_concept<Iterator>::value
+        , bool = !has_value_type<Iterator>::value && has_std_iter_category<Iterator>::value>
+struct std_iter_concept
+{
+   typedef typename std::iterator_traits<Iterator>::iterator_concept type;
+};
+
+template<class Iterator>
+struct std_iter_concept<Iterator, false, true>
+{
+   typedef typename std::iterator_traits<Iterator>::iterator_category type;
+};
+
+template<class Iterator>
+struct std_iter_concept<Iterator, false, false>
+{
+   typedef void type;
+};
+
+#else
+
+template<class Iterator>
+struct std_iter_concept
+{
+   typedef void type;
+};
+
+#endif
+
 //ITER_CONCEPT(Iterator): Iterator::iterator_concept if defined,
-//else Iterator::iterator_category if defined, else not contiguous.
+//else Iterator::iterator_category if defined, else the iterator_concept or
+//iterator_category of a std::iterator_traits specialization (see std_iter_concept),
+//else void.
 template<class Iterator, bool = has_iterator_concept<Iterator>::value, bool = has_iterator_category<Iterator>::value>
 struct iter_concept
 {
@@ -346,9 +405,8 @@ struct iter_concept<Iterator, false, true>
 
 template<class Iterator>
 struct iter_concept<Iterator, false, false>
-{
-   typedef void type;
-};
+   : std_iter_concept<Iterator>
+{};
 
 }  //namespace iter_detail {
 

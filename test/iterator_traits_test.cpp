@@ -36,6 +36,37 @@ struct cxx20_style_iterator
 #include <iterator>
 #include <memory>
 
+//An iterator without member types, described by a std::iterator_traits specialization
+struct traits_only_iterator
+{};
+
+//An iterator without member types, described by a std::iterator_traits specialization
+//that defines iterator_concept, but no iterator_category
+struct traits_concept_only_iterator
+{};
+
+namespace std {
+
+template<>
+struct iterator_traits<traits_only_iterator>
+{
+   typedef int                               value_type;
+   typedef std::ptrdiff_t                    difference_type;
+   typedef int*                              pointer;
+   typedef int&                              reference;
+   typedef std::bidirectional_iterator_tag   iterator_category;
+};
+
+template<>
+struct iterator_traits<traits_concept_only_iterator>
+{
+   typedef int                               value_type;
+   typedef std::ptrdiff_t                    difference_type;
+   typedef std::random_access_iterator_tag   iterator_concept;
+};
+
+}  //namespace std {
+
 //Iterators that use boost::movelib::contiguous_iterator_tag (detected in any standard mode)
 struct boost_tag_concept_iterator
 {
@@ -343,6 +374,7 @@ int main()
    BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::iter_value<common_it>::type, int>::value));
    BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::iter_category<common_it>::type, std::iterator_traits<common_it>::iterator_category>::value));
    test_contiguous<common_it, false>();
+   test_forward_traversal<common_it>();
    #endif
 
    //Standard iterators
@@ -438,6 +470,14 @@ int main()
    test_contiguous_traversal<int*>();
    test_contiguous_traversal<const volatile int*>();
    test_no_traversal<no_member_types_iterator>();
+   //Before C++17 the std::iterator_traits specialization of an iterator without member types is not read
+   #if BOOST_CXX_VERSION >= 201703L
+   test_bidirectional_traversal<traits_only_iterator>();
+   test_random_access_traversal<traits_concept_only_iterator>();
+   #else
+   test_no_traversal<traits_only_iterator>();
+   test_no_traversal<traits_concept_only_iterator>();
+   #endif
    #if defined(BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG)
    test_contiguous_traversal<std::vector<int>::iterator>();
    #else

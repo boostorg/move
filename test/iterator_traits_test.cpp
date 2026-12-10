@@ -137,13 +137,33 @@ void test_contiguous()
    #endif
 }
 
-//It is not forward (input, output or unknown)
+//It is not an input iterator (no tag, an output tag or an unknown tag)
 template<class It>
-void test_input_traversal()
+void test_no_traversal()
 {
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_input_or_better_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_or_better_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_or_better_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_input_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
+}
+
+//It is a single-pass input iterator
+template<class It>
+void test_input_traversal()
+{
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_input_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_input_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
 }
 
@@ -151,9 +171,14 @@ void test_input_traversal()
 template<class It>
 void test_forward_traversal()
 {
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_input_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_forward_or_better_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_or_better_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_input_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_forward_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
 }
 
@@ -161,9 +186,14 @@ void test_forward_traversal()
 template<class It>
 void test_bidirectional_traversal()
 {
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_input_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_bidirectional_or_better_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_input_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_bidirectional_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
 }
 
@@ -171,9 +201,14 @@ void test_bidirectional_traversal()
 template<class It>
 void test_random_access_traversal()
 {
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_bidirectional_or_better_iterator<It>::value));
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_input_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_input_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_random_access_iterator<It>::value));
    BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
 }
 
@@ -181,15 +216,24 @@ void test_random_access_traversal()
 template<class It>
 void test_contiguous_traversal()
 {
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_bidirectional_or_better_iterator<It>::value));
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_random_access_or_better_iterator<It>::value));
-   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_contiguous_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_input_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_input_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT(( boost::movelib::is_contiguous_iterator<It>::value));
 }
 
 //An iterator whose tag is derived from a standard tag
 struct derived_ra_tag : std::random_access_iterator_tag {};
 struct derived_bidir_tag : std::bidirectional_iterator_tag {};
+struct derived_input_tag : std::input_iterator_tag {};
+
+//A tag that is not derived from a standard tag
+struct unknown_tag {};
 
 template<class Category>
 struct category_only_iterator
@@ -393,7 +437,7 @@ int main()
    //Traversal
    test_contiguous_traversal<int*>();
    test_contiguous_traversal<const volatile int*>();
-   test_input_traversal<no_member_types_iterator>();
+   test_no_traversal<no_member_types_iterator>();
    #if defined(BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG)
    test_contiguous_traversal<std::vector<int>::iterator>();
    #else
@@ -405,7 +449,12 @@ int main()
    test_random_access_traversal<std::reverse_iterator<int*> >();
    test_random_access_traversal<boost::move_iterator<int*> >();
    test_forward_traversal<category_only_iterator<std::forward_iterator_tag> >();
-   test_input_traversal<category_only_iterator<std::output_iterator_tag> >();
+   test_no_traversal<category_only_iterator<std::output_iterator_tag> >();
+   test_no_traversal<category_only_iterator<unknown_tag> >();
+   test_no_traversal<int>();
+   test_input_traversal<category_only_iterator<std::input_iterator_tag> >();
+   test_input_traversal<category_only_iterator<derived_input_tag> >();
+   test_input_traversal<concept_only_iterator<std::input_iterator_tag> >();
    test_random_access_traversal<category_only_iterator<derived_ra_tag> >();
    test_bidirectional_traversal<category_only_iterator<derived_bidir_tag> >();
    test_random_access_traversal<ra_concept_input_category_iterator>();

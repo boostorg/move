@@ -112,37 +112,12 @@ struct proxy_concept_iterator
    int operator*() const { return 0; }
 };
 
-#if defined(BOOST_MOVE_CONTIGUOUS_ITERATOR_TAG)
-
-struct contiguous_concept_iterator
-{
-   typedef int                               value_type;
-   typedef std::ptrdiff_t                    difference_type;
-   typedef int*                              pointer;
-   typedef int&                              reference;
-   typedef std::random_access_iterator_tag   iterator_category;
-   typedef std::contiguous_iterator_tag      iterator_concept;
-};
-
-struct derived_contiguous_tag : std::contiguous_iterator_tag {};
-
-struct derived_concept_iterator
-{
-   typedef derived_contiguous_tag iterator_concept;
-};
-
-struct contiguous_category_iterator
-{
-   typedef std::contiguous_iterator_tag iterator_category;
-};
-
+//The standard iterators are contiguous only if the standard library defines std::contiguous_iterator_tag
+#if defined(BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG)
 static const bool is_cxx20 = true;
-
 #else
-
 static const bool is_cxx20 = false;
-
-#endif   //BOOST_MOVE_CONTIGUOUS_ITERATOR_TAG
+#endif   //BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG
 
 template<class T, class U>
 struct is_same
@@ -161,6 +136,73 @@ void test_contiguous()
    BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<It>::value == std::contiguous_iterator<It>);
    #endif
 }
+
+//It is not forward (input, output or unknown)
+template<class It>
+void test_input_traversal()
+{
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
+}
+
+//It is forward, but not bidirectional
+template<class It>
+void test_forward_traversal()
+{
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
+}
+
+//It is bidirectional, but not random access
+template<class It>
+void test_bidirectional_traversal()
+{
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
+}
+
+//It is random access, but not contiguous
+template<class It>
+void test_random_access_traversal()
+{
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((!boost::movelib::is_contiguous_iterator<It>::value));
+}
+
+//It is contiguous
+template<class It>
+void test_contiguous_traversal()
+{
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_forward_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_bidirectional_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_random_access_or_better_iterator<It>::value));
+   BOOST_MOVE_STATIC_ASSERT((boost::movelib::is_contiguous_iterator<It>::value));
+}
+
+//An iterator whose tag is derived from a standard tag
+struct derived_ra_tag : std::random_access_iterator_tag {};
+struct derived_bidir_tag : std::bidirectional_iterator_tag {};
+
+template<class Category>
+struct category_only_iterator
+{
+   typedef Category iterator_category;
+};
+
+//The concept is used, not the category
+struct ra_concept_input_category_iterator
+{
+   typedef std::input_iterator_tag           iterator_category;
+   typedef std::random_access_iterator_tag   iterator_concept;
+};
 
 //An iterator without a member value_type: iter_value is obtained from operator*
 struct deref_only_iterator
@@ -342,13 +384,38 @@ int main()
                                        , std::bidirectional_iterator_tag>::value));
    }
 
-   //std::contiguous_iterator_tag
-   #if defined(BOOST_MOVE_CONTIGUOUS_ITERATOR_TAG)
+   //std::contiguous_iterator_tag is the same type as boost::movelib::contiguous_iterator_tag,
+   //so the boost::movelib::contiguous_iterator_tag tests also test std::contiguous_iterator_tag
+   #if defined(BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG)
    BOOST_MOVE_STATIC_ASSERT((is_same<boost::movelib::contiguous_iterator_tag, std::contiguous_iterator_tag>::value));
-   BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<contiguous_concept_iterator>::value);
-   BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<derived_concept_iterator>::value);
-   BOOST_MOVE_STATIC_ASSERT(boost::movelib::is_contiguous_iterator<contiguous_category_iterator>::value);
    #endif
+
+   //Traversal
+   test_contiguous_traversal<int*>();
+   test_contiguous_traversal<const volatile int*>();
+   test_input_traversal<no_member_types_iterator>();
+   #if defined(BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG)
+   test_contiguous_traversal<std::vector<int>::iterator>();
+   #else
+   test_random_access_traversal<std::vector<int>::iterator>();
+   #endif
+   test_random_access_traversal<std::deque<int>::iterator>();
+   test_bidirectional_traversal<std::list<int>::iterator>();
+   test_input_traversal<std::istream_iterator<int> >();
+   test_random_access_traversal<std::reverse_iterator<int*> >();
+   test_random_access_traversal<boost::move_iterator<int*> >();
+   test_forward_traversal<category_only_iterator<std::forward_iterator_tag> >();
+   test_input_traversal<category_only_iterator<std::output_iterator_tag> >();
+   test_random_access_traversal<category_only_iterator<derived_ra_tag> >();
+   test_bidirectional_traversal<category_only_iterator<derived_bidir_tag> >();
+   test_random_access_traversal<ra_concept_input_category_iterator>();
+   test_contiguous_traversal<boost_tag_concept_iterator>();
+   test_contiguous_traversal<derived_boost_tag_concept_iterator>();
+   test_contiguous_traversal<boost_tag_category_iterator>();
+   test_bidirectional_traversal<concept_only_iterator<std::bidirectional_iterator_tag> >();
+   test_random_access_traversal<boost::movelib::reverse_iterator<boost_tag_category_full_iterator> >();
+   test_contiguous_traversal<category_only_iterator<boost::movelib::contiguous_iterator_tag> >();
+   test_contiguous_traversal<concept_only_iterator<boost::movelib::contiguous_iterator_tag> >();
 
    test_iterator_traits_sfinae();
 

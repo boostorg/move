@@ -44,7 +44,7 @@ struct iterator_traits;
     || (defined(BOOST_DINKUMWARE_STDLIB) && defined(__cpp_lib_concepts))\
     || (!defined(BOOST_GNU_STDLIB) && !defined(_LIBCPP_VERSION) && !defined(BOOST_DINKUMWARE_STDLIB) && (__cplusplus >= 202002L))\
     )
-#  define BOOST_MOVE_CONTIGUOUS_ITERATOR_TAG
+#  define BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG
 struct contiguous_iterator_tag;
 
 #endif
@@ -61,7 +61,7 @@ namespace boost{  namespace movelib{
 //! If the standard library defines std::contiguous_iterator_tag, it is a typedef of
 //! std::contiguous_iterator_tag. Otherwise it is an empty class (not derived from
 //! std::random_access_iterator_tag, to avoid including <iterator>).
-#if defined(BOOST_MOVE_CONTIGUOUS_ITERATOR_TAG)
+#if defined(BOOST_MOVE_HAS_STD_CONTIGUOUS_ITERATOR_TAG)
 typedef std::contiguous_iterator_tag contiguous_iterator_tag;
 #else
 struct contiguous_iterator_tag {};
@@ -426,6 +426,102 @@ template<class T>
 struct is_contiguous_iterator<T*>
 {
    static const bool value = true;
+};
+
+namespace iter_detail {
+
+yes_type is_random_access_tag(std::random_access_iterator_tag*);
+no_type  is_random_access_tag(...);
+yes_type is_bidirectional_tag(std::bidirectional_iterator_tag*);
+no_type  is_bidirectional_tag(...);
+yes_type is_forward_tag(std::forward_iterator_tag*);
+no_type  is_forward_tag(...);
+
+//Traversal level of the tag Tag: 0 for input (or no tag), 1 for forward, 2 for
+//bidirectional, 3 for random access and 4 for contiguous. A tag that is not one of
+//the standard tags (e.g. a user tag derived from std::random_access_iterator_tag)
+//gets the level of the strongest standard tag that it is derived from. Pointers are
+//converted, so only Tag must be a complete type: the standard tags can be incomplete.
+template<class Tag>
+struct tag_traversal_level
+{
+   static const unsigned value =
+        sizeof(is_contiguous_tag   (static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? 4u
+      : sizeof(is_random_access_tag(static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? 3u
+      : sizeof(is_bidirectional_tag(static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? 2u
+      : sizeof(is_forward_tag      (static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? 1u
+      : 0u;
+};
+
+//The standard tags are compared with exact matches: no pointer conversion is made.
+template<>
+struct tag_traversal_level<contiguous_iterator_tag>
+{  static const unsigned value = 4u;  };
+
+template<>
+struct tag_traversal_level<std::random_access_iterator_tag>
+{  static const unsigned value = 3u;  };
+
+template<>
+struct tag_traversal_level<std::bidirectional_iterator_tag>
+{  static const unsigned value = 2u;  };
+
+template<>
+struct tag_traversal_level<std::forward_iterator_tag>
+{  static const unsigned value = 1u;  };
+
+template<>
+struct tag_traversal_level<std::input_iterator_tag>
+{  static const unsigned value = 0u;  };
+
+template<>
+struct tag_traversal_level<void>
+{  static const unsigned value = 0u;  };
+
+//Traversal level of Iterator, obtained from ITER_CONCEPT(Iterator): the
+//iterator_concept member if Iterator has one, else its iterator_category.
+template<class Iterator>
+struct iterator_traversal_level
+{
+   static const unsigned value = tag_traversal_level
+      <typename iter_concept<Iterator>::type>::value;
+};
+
+template<class T>
+struct iterator_traversal_level<T*>
+{
+   static const unsigned value = 4u;
+};
+
+}  //namespace iter_detail {
+
+//! Value is true if Iterator is a forward, bidirectional, random access or
+//! contiguous iterator. The traversal is obtained from the iterator_concept member
+//! if Iterator has one, else from its iterator_category. The standard tags (and
+//! boost::movelib::contiguous_iterator_tag) are compared with exact matches, and
+//! a tag derived from one of them is a tag of the same traversal as its base.
+//! It does not include <iterator> or <concepts>, and it does not check the
+//! semantic requirements.
+template<class Iterator>
+struct is_forward_or_better_iterator
+{
+   static const bool value = iter_detail::iterator_traversal_level<Iterator>::value >= 1u;
+};
+
+//! Value is true if Iterator is a bidirectional, random access or contiguous
+//! iterator (see is_forward_or_better_iterator).
+template<class Iterator>
+struct is_bidirectional_or_better_iterator
+{
+   static const bool value = iter_detail::iterator_traversal_level<Iterator>::value >= 2u;
+};
+
+//! Value is true if Iterator is a random access or contiguous iterator (see
+//! is_forward_or_better_iterator).
+template<class Iterator>
+struct is_random_access_or_better_iterator
+{
+   static const bool value = iter_detail::iterator_traversal_level<Iterator>::value >= 3u;
 };
 
 template<class T>

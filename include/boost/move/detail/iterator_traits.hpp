@@ -53,6 +53,18 @@ BOOST_MOVE_STD_NS_END
 
 #include <boost/move/detail/std_ns_end.hpp>
 
+//Boost.Iterator traversal tags. The categories of Boost.Iterator iterators
+//(iterator_category_with_traversal) derive from a standard tag and from a
+//traversal tag that can be stronger than the standard tag.
+namespace boost{  namespace iterators{
+
+struct single_pass_traversal_tag;
+struct forward_traversal_tag;
+struct bidirectional_traversal_tag;
+struct random_access_traversal_tag;
+
+}} //namespace boost::iterators
+
 namespace boost{  namespace movelib{
 
 //! Iterators use this tag as "iterator_concept" to be detected by is_contiguous_iterator
@@ -502,8 +514,9 @@ enum traversal_level_t
 
 //Traversal level of the tag Tag. A tag that is not one of
 //the standard tags (e.g. a user tag derived from std::random_access_iterator_tag)
-//gets the level of the strongest standard tag that it is derived from. Pointers are
-//converted, so only Tag must be a complete type: the standard tags can be incomplete.
+//gets the level of the strongest standard tag or Boost.Iterator traversal tag
+//that it is derived from. Pointers are converted, so only Tag must be a
+//complete type: the standard tags and the traversal tags can be incomplete.
 template<class Tag>
 struct tag_traversal_level
 {
@@ -516,14 +529,32 @@ struct tag_traversal_level
    static yes_type is_input_tag(std::input_iterator_tag*);
    static no_type  is_input_tag(...);
 
+   //A tag can derive from a standard tag and from a traversal tag, so
+   //each one has its own function: an overload set would be ambiguous.
+   static yes_type is_random_access_traversal(boost::iterators::random_access_traversal_tag*);
+   static no_type  is_random_access_traversal(...);
+   static yes_type is_bidirectional_traversal(boost::iterators::bidirectional_traversal_tag*);
+   static no_type  is_bidirectional_traversal(...);
+   static yes_type is_forward_traversal(boost::iterators::forward_traversal_tag*);
+   static no_type  is_forward_traversal(...);
+   static yes_type is_single_pass_traversal(boost::iterators::single_pass_traversal_tag*);
+   static no_type  is_single_pass_traversal(...);
+
+   #define BOOST_MOVE_ITER_DETAIL_TAG_IS(FUNC) (sizeof(FUNC(static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type))
 
    static const traversal_level_t value =
-        sizeof(is_contiguous_tag   (static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? traversal_contiguous
-      : sizeof(is_random_access_tag(static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? traversal_random_access
-      : sizeof(is_bidirectional_tag(static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? traversal_bidirectional
-      : sizeof(is_forward_tag      (static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? traversal_forward
-      : sizeof(is_input_tag        (static_cast<Tag*>(BOOST_NULLPTR))) == sizeof(yes_type) ? traversal_input
+        BOOST_MOVE_ITER_DETAIL_TAG_IS(is_contiguous_tag) ? traversal_contiguous
+      : BOOST_MOVE_ITER_DETAIL_TAG_IS(is_random_access_tag) ||
+        BOOST_MOVE_ITER_DETAIL_TAG_IS(is_random_access_traversal) ? traversal_random_access
+      : BOOST_MOVE_ITER_DETAIL_TAG_IS(is_bidirectional_tag) ||
+        BOOST_MOVE_ITER_DETAIL_TAG_IS(is_bidirectional_traversal) ? traversal_bidirectional
+      : BOOST_MOVE_ITER_DETAIL_TAG_IS(is_forward_tag) ||
+        BOOST_MOVE_ITER_DETAIL_TAG_IS(is_forward_traversal)       ? traversal_forward
+      : BOOST_MOVE_ITER_DETAIL_TAG_IS(is_input_tag) ||
+        BOOST_MOVE_ITER_DETAIL_TAG_IS(is_single_pass_traversal)   ? traversal_input
       : traversal_none;
+
+   #undef BOOST_MOVE_ITER_DETAIL_TAG_IS
 };
 
 //The standard tags are compared with exact matches: no pointer conversion is made.
@@ -577,6 +608,8 @@ struct iterator_traversal_level<T*>
 //! if Iterator has one, else from its iterator_category. The standard tags (and
 //! boost::movelib::contiguous_iterator_tag) are compared with exact matches, and
 //! a tag derived from one of them is a tag of the same traversal as its base.
+//! A tag derived from a Boost.Iterator traversal tag (e.g. the category of
+//! boost::transform_iterator) has the traversal of that tag, if it is stronger.
 //! A type without a tag and an output iterator give false.
 //! It does not include <iterator> or <concepts>, and it does not check the
 //! semantic requirements.

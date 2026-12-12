@@ -29,6 +29,13 @@ struct cxx20_style_iterator
 #include <boost/move/detail/workaround.hpp>
 #include <boost/move/iterator.hpp>
 #include <boost/move/detail/reverse_iterator.hpp>
+#include <boost/move/detail/iterator_utils.hpp>
+#include <boost/core/lightweight_test.hpp>
+//Boost.Iterator needs C++11
+#if BOOST_CXX_VERSION >= 201103L
+#include <boost/iterator/iterator_categories.hpp>
+#include <boost/iterator/transform_iterator.hpp>
+#endif
 #include <vector>
 #include <deque>
 #include <list>
@@ -342,6 +349,147 @@ void test_iterator_traits_sfinae()
    BOOST_MOVE_STATIC_ASSERT(has_iterator_category<iterator_traits<std::list<int>::iterator> >::value);
 }
 
+#if BOOST_CXX_VERSION >= 201103L
+
+struct twice
+{
+   typedef int result_type;
+   int operator()(int i) const { return 2*i; }
+};
+
+//The categories of Boost.Iterator iterators (iterator_category_with_traversal)
+//derive from a standard tag and from a stronger traversal tag: the traversal is used.
+void test_boost_iterator_traversal()
+{
+   using namespace boost::iterators;
+   typedef detail::iterator_category_with_traversal
+      <std::input_iterator_tag, forward_traversal_tag>         input_forward_tag;
+   typedef detail::iterator_category_with_traversal
+      <std::input_iterator_tag, bidirectional_traversal_tag>   input_bidir_tag;
+   typedef detail::iterator_category_with_traversal
+      <std::input_iterator_tag, random_access_traversal_tag>   input_ra_tag;
+   typedef detail::iterator_category_with_traversal
+      <std::forward_iterator_tag, random_access_traversal_tag> forward_ra_tag;
+   test_forward_traversal<category_only_iterator<input_forward_tag> >();
+   test_bidirectional_traversal<category_only_iterator<input_bidir_tag> >();
+   test_random_access_traversal<category_only_iterator<input_ra_tag> >();
+   test_random_access_traversal<category_only_iterator<forward_ra_tag> >();
+
+   //Traversal tags used as categories
+   test_no_traversal<category_only_iterator<incrementable_traversal_tag> >();
+   test_input_traversal<category_only_iterator<single_pass_traversal_tag> >();
+   test_forward_traversal<category_only_iterator<forward_traversal_tag> >();
+   test_bidirectional_traversal<category_only_iterator<bidirectional_traversal_tag> >();
+   test_random_access_traversal<category_only_iterator<random_access_traversal_tag> >();
+
+   //A function that returns a value: the category is input, the traversal is the
+   //traversal of the base iterator
+   test_random_access_traversal<transform_iterator<twice, int*> >();
+   test_bidirectional_traversal<transform_iterator<twice, std::list<int>::iterator> >();
+}
+
+#endif   //BOOST_CXX_VERSION >= 201103L
+
+//An iterator over an int array that counts the calls to operator++ and operator--.
+//Its traversal is given by Tag.
+template<class Tag>
+struct counted_iterator
+{
+   typedef int             value_type;
+   typedef std::ptrdiff_t  difference_type;
+   typedef int*            pointer;
+   typedef int&            reference;
+   typedef Tag             iterator_category;
+
+   int *p;
+   static int steps;
+
+   counted_iterator() : p() {}
+   explicit counted_iterator(int *q) : p(q) {}
+   int& operator*() const { return *p; }
+   counted_iterator& operator++() { ++p; ++steps; return *this; }
+   counted_iterator& operator--() { --p; ++steps; return *this; }
+   counted_iterator& operator+=(difference_type n) { p += n; return *this; }
+   friend difference_type operator-(counted_iterator a, counted_iterator b) { return a.p - b.p; }
+   friend bool operator==(counted_iterator a, counted_iterator b) { return a.p == b.p; }
+   friend bool operator!=(counted_iterator a, counted_iterator b) { return a.p != b.p; }
+};
+
+template<class Tag>
+int counted_iterator<Tag>::steps = 0;
+
+template<bool B>
+struct bool_ {};
+
+//Called only for bidirectional iterators: the overload for other iterators
+//must not get a negative distance
+template<class It>
+void test_advance_back(It &, int *, bool_<false>)
+{}
+
+template<class It>
+void test_advance_back(It &it, int *expected, bool_<true>)
+{
+   boost::movelib::iterator_advance(it, -2);
+   BOOST_TEST(it.p == expected);
+}
+
+//Steps is the expected number of operator++ and operator-- calls to advance 3 positions
+//forwards and to compute a distance of 3 (0 for a random access iterator).
+template<class Tag, bool Bidirectional>
+void test_iterator_utils(int steps)
+{
+   typedef counted_iterator<Tag> it_t;
+   int a[4] = { 0, 1, 2, 3 };
+   const it_t b(a), e(a + 3);
+
+   it_t::steps = 0;
+   it_t it(b);
+   boost::movelib::iterator_advance(it, 3);
+   BOOST_TEST(it == e);
+   BOOST_TEST_EQ(it_t::steps, steps);
+
+   test_advance_back(it, a + 1, bool_<Bidirectional>());
+
+   it_t::steps = 0;
+   BOOST_TEST_EQ(boost::movelib::iterator_distance(b, e), 3);
+   BOOST_TEST_EQ(it_t::steps, steps);
+   BOOST_TEST_EQ(boost::movelib::iterator_udistance(b, e), 3u);
+
+   it = b;
+   boost::movelib::iterator_uadvance(it, 2u);
+   BOOST_TEST(it.p == a + 2);
+   BOOST_TEST(boost::movelib::make_iterator_uadvance(b, 3u) == e);
+   BOOST_TEST(boost::movelib::iterator_next(b, 3) == e);
+   BOOST_TEST(boost::movelib::iterator_unext(b, 3u) == e);
+}
+
+void test_iterator_utils()
+{
+   test_iterator_utils<std::input_iterator_tag, false>(3);
+   test_iterator_utils<derived_input_tag, false>(3);
+   test_iterator_utils<std::forward_iterator_tag, false>(3);
+   test_iterator_utils<std::bidirectional_iterator_tag, true>(3);
+   test_iterator_utils<derived_bidir_tag, true>(3);
+   test_iterator_utils<std::random_access_iterator_tag, true>(0);
+   test_iterator_utils<derived_ra_tag, true>(0);
+   test_iterator_utils<boost::movelib::contiguous_iterator_tag, true>(0);
+   #if BOOST_CXX_VERSION >= 201103L
+   test_iterator_utils<boost::iterators::detail::iterator_category_with_traversal
+      <std::input_iterator_tag, boost::iterators::bidirectional_traversal_tag>, true>(3);
+   test_iterator_utils<boost::iterators::detail::iterator_category_with_traversal
+      <std::input_iterator_tag, boost::iterators::random_access_traversal_tag>, true>(0);
+   #endif
+
+   //Pointers
+   int a[4] = { 0, 1, 2, 3 };
+   int *p = a;
+   boost::movelib::iterator_advance(p, 3);
+   BOOST_TEST(p == a + 3);
+   BOOST_TEST_EQ(boost::movelib::iterator_distance(a + 0, a + 3), 3);
+   BOOST_TEST(boost::movelib::make_iterator_advance(a + 0, 2) == a + 2);
+}
+
 int main()
 {
    using boost::movelib::iterator_traits;
@@ -507,6 +655,10 @@ int main()
    test_contiguous_traversal<concept_only_iterator<boost::movelib::contiguous_iterator_tag> >();
 
    test_iterator_traits_sfinae();
+   #if BOOST_CXX_VERSION >= 201103L
+   test_boost_iterator_traversal();
+   #endif
+   test_iterator_utils();
 
-   return 0;
+   return boost::report_errors();
 }

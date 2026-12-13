@@ -159,7 +159,7 @@ namespace pdqsort_detail {
 
         // If the first pair of elements that should be swapped to partition are the same element,
         // the passed in sequence already was correctly partitioned.
-        bool already_partitioned = first >= last;
+        const bool already_partitioned = first >= last;
         
         // Keep swapping pairs of elements that are on the wrong side of the pivot. Previously
         // swapped pairs guard the searches, which is why the first iteration is special-cased
@@ -171,7 +171,7 @@ namespace pdqsort_detail {
         }
 
         // Put the pivot in the right place.
-        Iter pivot_pos = first - 1;
+        const Iter pivot_pos = first - 1;
         if(begin != pivot_pos)   //Avoid potential self-move
             *begin = boost::move(*pivot_pos);
         *pivot_pos = boost::move(pivot);
@@ -202,7 +202,7 @@ namespace pdqsort_detail {
             while (!comp(pivot, *++first));
         }
 
-        Iter pivot_pos = last;
+        const Iter pivot_pos = last;
         *begin = boost::move(*pivot_pos);
         *pivot_pos = boost::move(pivot);
 
@@ -219,7 +219,7 @@ namespace pdqsort_detail {
 
         // Use a while loop for tail recursion elimination.
         while (true) {
-            size_type size = size_type(end - begin);
+            const size_type size = size_type(end - begin);
 
             // Insertion sort is faster for small arrays.
             if (size < insertion_sort_threshold) {
@@ -231,7 +231,7 @@ namespace pdqsort_detail {
             }
 
             // Choose pivot as median of 3 or pseudomedian of 9.
-            size_type s2 = size / 2;
+            const size_type s2 = size / 2;
             if (size > ninther_threshold) {
                 sort3(begin, begin + s2, end - 1, comp);
                 sort3(begin + 1, begin + (s2 - 1), end - 2, comp);
@@ -251,14 +251,14 @@ namespace pdqsort_detail {
             }
 
             // Partition and get results.
-            ::boost::move_detail::duo<Iter, bool> part_result = partition_right(begin, end, comp);
-            Iter pivot_pos = part_result.first;
-            bool already_partitioned = part_result.second;
+            const ::boost::move_detail::duo<Iter, bool> part_result = partition_right(begin, end, comp);
+            const Iter pivot_pos = part_result.first;
+            const bool already_partitioned = part_result.second;
 
             // Check for a highly unbalanced partition.
-            size_type l_size = size_type(pivot_pos - begin);
-            size_type r_size = size_type(end - (pivot_pos + 1));
-            bool highly_unbalanced = l_size < size / 8 || r_size < size / 8;
+            const size_type l_size = size_type(pivot_pos - begin);
+            const size_type r_size = size_type(end - (pivot_pos + 1));
+            const bool highly_unbalanced = l_size < size / 8 || r_size < size / 8;
 
             // If we got a highly unbalanced partition we shuffle elements to break many patterns.
             if (highly_unbalanced) {

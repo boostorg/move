@@ -101,7 +101,7 @@ typename iter_size<RandIt>::type
    assert(0 == ((l_build_buf / l_base)&(l_build_buf/l_base-1)));
 
    //Place the start pointer after the buffer
-   RandIt first_block = first + l_build_buf;
+   const RandIt first_block = first + l_build_buf;
    size_type const elements_in_blocks = size_type(len - l_build_buf);
 
    //////////////////////////////////
@@ -323,7 +323,7 @@ bool adaptive_sort_combine_all_blocks
 
       //Combine to form l_merged*2 segments
       if(n_keys){
-         size_type upper_n_keys_this_iter = size_type(2u*l_merged/l_block);
+         const size_type upper_n_keys_this_iter = size_type(2u*l_merged/l_block);
          if(upper_n_keys_this_iter > AdaptiveLocalKeyCount){
             adaptive_sort_combine_blocks
                ( keys, comp, !use_internal_buf || is_merge_left ? first : first-l_block
@@ -469,7 +469,7 @@ bool adaptive_sort_build_params
       //will be backuped in the buffer during build_blocks.
       non_unique_buf = xbuf.capacity() >= l_intbuf;
       size_type const to_collect = non_unique_buf ? n_min_ideal_keys : size_type(l_intbuf*2u);
-      size_type collected = collect_unique(first, first+len, to_collect, comp, xbuf, collect_unsorted_t());
+      const size_type collected = collect_unique(first, first+len, to_collect, comp, xbuf, collect_unsorted_t());
 
       //If available memory is 2*sqrt(l), then for "build_params" 
       //the situation is the same as if 2*l_intbuf were collected.

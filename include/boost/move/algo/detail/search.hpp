@@ -30,7 +30,7 @@ RandIt lower_bound
    RandIt middle;
 
    while (len) {
-      size_type step = size_type(len >> 1);
+      const size_type step = size_type(len >> 1);
       middle = first;
       middle += step;
 
@@ -54,7 +54,7 @@ RandIt upper_bound
    RandIt middle;
 
    while (len) {
-      size_type step = size_type(len >> 1);
+      const size_type step = size_type(len >> 1);
       middle = first;
       middle += step;
 

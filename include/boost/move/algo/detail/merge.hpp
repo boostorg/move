@@ -70,7 +70,7 @@ class adaptive_xbuf
          m_size = n;
       }
       else{
-         RandRawIt result = boost::move(first, first+rand_diff_t(m_size), m_ptr);
+         const RandRawIt result = boost::move(first, first+rand_diff_t(m_size), m_ptr);
          boost::uninitialized_move(first+rand_diff_t(m_size), first+rand_diff_t(n), result);
          m_size = n;
       }
@@ -88,7 +88,7 @@ class adaptive_xbuf
    iterator add(RandIt it)
    {
       assert(m_size < m_capacity);
-      RandRawIt p_ret = m_ptr + m_size;
+      const RandRawIt p_ret = m_ptr + m_size;
       ::new(&*p_ret, boost_move_new_t()) T(::boost::move(*it));
       ++m_size;
       return p_ret;
@@ -241,9 +241,9 @@ class adaptive_xbuf
    }
 
    private:
-   RandRawIt m_ptr;
+   const RandRawIt m_ptr;
    size_type m_size;
-   size_type m_capacity;
+   const size_type m_capacity;
 };
 
 template<class Iterator, class SizeType, class Op>
@@ -294,7 +294,7 @@ class range_xbuf
    template<class RandIt>
    iterator add(RandIt it)
    {
-      Iterator pos(m_last);
+      const Iterator pos(m_last);
       *pos = boost::move(*it);
       ++m_last;
       return pos;
@@ -345,7 +345,7 @@ Unsigned floor_sqrt(Unsigned n)
 template<class Unsigned>
 Unsigned ceil_sqrt(Unsigned const n)
 {
-   Unsigned r = floor_sqrt(n);
+   const Unsigned r = floor_sqrt(n);
    //r*r can not overflow as r <= 2^(bits/2)-1.
    //It also avoids a division (slow) that can also cause divice by zero
    return Unsigned(r + Unsigned(Unsigned(r*r) != n));
@@ -774,7 +774,7 @@ void merge_bufferless_ONlogN_recursive
          first_cut = boost::movelib::upper_bound(first, middle, *second_cut, comp);
          len11 = size_type(first_cut - first);
       }
-      RandIt new_middle = rotate_gcd(first_cut, middle, second_cut);
+      const RandIt new_middle = rotate_gcd(first_cut, middle, second_cut);
 
       //Avoid one recursive call doing a manual tail call elimination on the biggest range
       const size_type len_internal = size_type(len11+len22);
@@ -863,7 +863,7 @@ void op_merge_with_right_placed
    assert((last - first) == (r_first - dest_first));
    while ( first != last ) {
       if (r_first == r_last) {
-         InputOutIterator end = op(forward_t(), first, last, dest_first);
+         const InputOutIterator end = op(forward_t(), first, last, dest_first);
          assert(end == r_last);
          boost::movelib::ignore(end);
          return;
@@ -921,7 +921,7 @@ void op_merge_with_right_placed_search
       dest_first = op(forward_t(), r_first, r_mid, dest_first);
       r_first = r_mid;
       if(r_first == r_last){
-         RandItDest end = op(forward_t(), first, last, dest_first);
+         const RandItDest end = op(forward_t(), first, last, dest_first);
          assert(end == r_last);
          boost::movelib::ignore(end);
          return;
@@ -982,7 +982,7 @@ void uninitialized_merge_with_right_placed
          ::boost::uninitialized_move(first, mid, dest_first);
          d.incr(static_cast<std::size_t>(n));
          first = mid;
-         InputOutIterator end = ::boost::move(first, last, original_r_first);
+         const InputOutIterator end = ::boost::move(first, last, original_r_first);
          assert(end == r_last);
          boost::movelib::ignore(end);
          d.release();
@@ -1019,7 +1019,7 @@ template<typename BidirectionalIterator1, typename BidirectionalIterator2>
    {
       if(len2) //Protect against self-move ranges
       {
-         BidirectionalIterator2 buffer_end = boost::move(middle, last, buffer);
+         const BidirectionalIterator2 buffer_end = boost::move(middle, last, buffer);
          boost::move_backward(first, middle, last);
          return boost::move(buffer, buffer_end, first);
       }
@@ -1030,8 +1030,8 @@ template<typename BidirectionalIterator1, typename BidirectionalIterator2>
    {
       if(len1) //Protect against self-move ranges
       {
-         BidirectionalIterator2 buffer_end = boost::move(first, middle, buffer);
-         BidirectionalIterator1 ret = boost::move(middle, last, first);
+         const BidirectionalIterator2 buffer_end = boost::move(first, middle, buffer);
+         const BidirectionalIterator1 ret = boost::move(middle, last, first);
          boost::move(buffer, buffer_end, ret);
          return ret;
       }
@@ -1095,7 +1095,7 @@ template<typename BidirectionalIterator,
          len11 = size_type(first_cut - first);
       }
 
-      BidirectionalIterator new_middle
+      const BidirectionalIterator new_middle
          = rotate_adaptive(first_cut, middle, second_cut,
             size_type(len1 - len11), len22, buffer,
             buffer_size);

@@ -56,7 +56,7 @@ void stable_sort_bufferless_ONlogN2_recursive(RandIt first, RandIt last, Compare
       insertion_sort(first, last, comp);
       return;
    }
-   RandIt middle = first + (last - first) / 2;
+   const RandIt middle = first + (last - first) / 2;
    stable_sort_bufferless_ONlogN2_recursive(first, middle, comp);
    stable_sort_bufferless_ONlogN2_recursive(middle, last, comp);
    merge_bufferless_ONlogN_recursive
@@ -96,7 +96,7 @@ void stable_sort_bufferless_ONlogN2
 {
    typedef typename iter_size<RandIt>::type       size_type;
 
-   size_type L = size_type(last - first);
+   const size_type L = size_type(last - first);
 
    //Sort the shortest runs, the step returns their length, which is the first
    //merge level below

@@ -63,13 +63,14 @@ RandIt rotate_gcd(RandIt first, RandIt middle, RandIt last)
    if(middle == last)
       return first;
    const size_type middle_pos = size_type(middle - first);
-   RandIt ret = last - middle_pos;
+   const RandIt ret = last - middle_pos;
    if (middle == ret){
       boost::adl_move_swap_ranges(first, middle, middle);
    }
    else{
       const size_type length = size_type(last - first);
-      for( RandIt it_i(first), it_gcd(it_i + gcd(length, middle_pos))
+      const RandIt it_gcd(first + gcd(length, middle_pos));
+      for( RandIt it_i(first)
          ; it_i != it_gcd
          ; ++it_i){
          value_type temp(boost::move(*it_i));

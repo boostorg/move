@@ -380,7 +380,7 @@ void merge_blocks_bufferless
    bool is_range1_A = true;
 
    for(RandItKeys key_next = key_first; key_next != key_end; ++key_next){
-      bool is_range2_A = key_mid == (key_first+key_count) || key_comp(*key_next, *key_mid);
+      const bool is_range2_A = key_mid == (key_first+key_count) || key_comp(*key_next, *key_mid);
       first1 = is_range1_A == is_range2_A
          ? last1 : partial_merge_bufferless(first1, last1, last1 + l_block, &is_range1_A, comp);
       last1 += l_block;
@@ -537,7 +537,7 @@ Unsigned floor_merge_multiple(Unsigned const n, Unsigned &base, Unsigned &pow)
 template<class Unsigned>
 Unsigned ceil_merge_multiple(Unsigned const n, Unsigned &base, Unsigned &pow)
 {
-   Unsigned fm = floor_merge_multiple(n, base, pow);
+   const Unsigned fm = floor_merge_multiple(n, base, pow);
 
    if(fm != n){
       if(base < MergeSortInsertionSortThreshold){
@@ -565,7 +565,7 @@ Unsigned ceil_sqrt_multiple(Unsigned const n, Unsigned *pbase = BOOST_NULLPTR)
 struct less
 {
    template<class T>
-   bool operator()(const T &l, const T &r)
+   bool operator()(const T &l, const T &r) const
    {  return l < r;  }
 };
 
@@ -777,7 +777,7 @@ void initialize_keys( RandIt first, RandIt last
                     , U &)
 {
    typedef typename iterator_traits<RandIt>::value_type value_type;
-   std::size_t count = std::size_t(last - first);
+   const std::size_t count = std::size_t(last - first);
    for(std::size_t i = 0; i != count; ++i){
       *first = static_cast<value_type>(i);
       ++first;
@@ -1165,7 +1165,7 @@ RandIt op_partial_merge_and_save_impl
    bool const do_swap = first2 != first_min;
    if(buf_first1 == buf_last1){
       //Skip any element that does not need to be moved
-      RandIt new_first1 = skip_until_merge(first1, last1, *first_min, comp);
+      const RandIt new_first1 = skip_until_merge(first1, last1, *first_min, comp);
       buf_first1 += (new_first1-first1);
       first1 = new_first1;
       buf_last1  = do_swap ? op_buffered_partial_merge_and_swap_to_range1_and_buffer(first1, last1, first2, last2, first_min, buf_first1, comp, op)
@@ -1231,7 +1231,7 @@ OutputIt op_merge_blocks_with_irreg
    typedef typename iter_size<RandIt>::type size_type;
 
    for(; n_block_left; --n_block_left){
-      size_type next_key_idx = find_next_block(key_first, key_comp, first_reg, l_block, min_check, max_check, comp);  
+      const size_type next_key_idx = find_next_block(key_first, key_comp, first_reg, l_block, min_check, max_check, comp);  
       max_check = min_value(max_value(max_check, size_type(next_key_idx+2u)), n_block_left);
       RandIt const last_reg  = first_reg + l_block;
       RandIt first_min = first_reg + size_type(next_key_idx*l_block);
@@ -1242,7 +1242,7 @@ OutputIt op_merge_blocks_with_irreg
       BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(!next_key_idx || boost::movelib::is_sorted(first_min, last_min, comp));
       BOOST_MOVE_ADAPTIVE_SORT_INVARIANT((!next_key_idx || !comp(*first_reg, *first_min )));
 
-      OutputIt orig_dest = dest;
+      const OutputIt orig_dest = dest;
       boost::movelib::ignore(orig_dest);
       dest = next_key_idx ? op_partial_merge_and_swap(first_irr, last_irr, first_reg, last_reg, first_min, dest, comp, op, is_stable)
                           : op_partial_merge         (first_irr, last_irr, first_reg, last_reg, dest, comp, op, is_stable);
@@ -1582,7 +1582,7 @@ void op_merge_blocks_with_buf
       if(is_range1_A == is_range2_A){
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT((first1 == last1) || (buffer_empty ? !comp(*first_min, last1[-1]) : !comp(*first_min, buffer_end[-1])));
          //If buffered, put those elements in place
-         RandIt res = op(forward_t(), buffer, buffer_end, first1);
+         const RandIt res = op(forward_t(), buffer, buffer_end, first1);
          BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_blocks_w_fwd: ", len);
          buffer    = buffer_end = buf_first;
          BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(buffer_empty || res == last1);
@@ -1628,7 +1628,7 @@ void op_merge_blocks_with_buf
       min_check = size_type(min_check - (min_check != 0));
       max_check = size_type(max_check - (max_check != 0));
    }
-   RandIt res = op(forward_t(), buffer, buffer_end, first1);
+   const RandIt res = op(forward_t(), buffer, buffer_end, first1);
    boost::movelib::ignore(res);
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(boost::movelib::is_sorted(first, res, comp));
    BOOST_MOVE_ADAPTIVE_SORT_PRINT_L2("   merge_blocks_w_fwd: ", len);
@@ -1645,7 +1645,7 @@ void op_merge_blocks_with_buf
    //Reversing the returned iterators again gives the forward iterators
    //(it is base() when they are reverse_iterator)
    typename make_reverse_iterator_type<RandItBuf>::type rbuf_beg = (make_reverse_iterator)(buffer_end);
-   RandIt dest = (make_reverse_iterator)(op_merge_blocks_with_irreg
+   const RandIt dest = (make_reverse_iterator)(op_merge_blocks_with_irreg
       ((make_reverse_iterator)(key_first + n_block_b + n_block_a), (make_reverse_iterator)(key_mid), (make_inverse)(key_comp)
       , (make_reverse_iterator)(first_irr2), rbuf_beg, (make_reverse_iterator)(buffer), (make_reverse_iterator)(last_irr2)
       , l_block, n_block_left, 0, n_block_left
@@ -1700,7 +1700,7 @@ void op_merge_right_step_once
       , Op op)
 {
    typedef typename iter_size<RandIt>::type size_type;
-   size_type restk = size_type(elements_in_blocks%(2*l_build_buf));
+   const size_type restk = size_type(elements_in_blocks%(2*l_build_buf));
    size_type p = size_type(elements_in_blocks - restk);
    BOOST_MOVE_ADAPTIVE_SORT_INVARIANT(0 == (p%(2*l_build_buf)));
 

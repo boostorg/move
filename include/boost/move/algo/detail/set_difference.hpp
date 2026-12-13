@@ -96,7 +96,7 @@ InputOutputIt1 inplace_set_difference
       }
       else{
          if (!comp(*first2, *first1)) {
-            InputOutputIt1 result = first1;
+            const InputOutputIt1 result = first1;
             //An element from range 1 must be skipped, no longer an inplace operation
             return boost::movelib::set_difference
                ( boost::make_move_iterator(++first1)
@@ -142,7 +142,7 @@ OutputIt set_unique_difference
       if (comp(*first1, *first2)) {
          //Skip equivalent elements in range1 but don't write i
          //to result before comparing as moving *i could alter the value in i.
-         ForwardIt1 i = first1;
+         const ForwardIt1 i = first1;
          while (++first1 != last1) {
             if (comp(*i, *first1)) {
                break;
@@ -201,7 +201,7 @@ ForwardOutputIt1 inplace_set_unique_difference
          }
       }
       else{
-         ForwardOutputIt1 result = first1;
+         const ForwardOutputIt1 result = first1;
          //Some elements from range 1 must be skipped, no longer an inplace operation
          while (++first1 != last1 && !comp(*result, *first1)){}
          //An element from range 1 must be skipped, no longer an inplace operation

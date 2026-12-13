@@ -157,8 +157,8 @@ inline void adaptive_merge_final_merge( RandIt first
 {
    typedef typename iter_size<RandIt>::type       size_type;
 
-   size_type n_keys = size_type(collected-l_intbuf);
-   size_type len = size_type(len1+len2);
+   const size_type n_keys = size_type(collected-l_intbuf);
+   const size_type len = size_type(len1+len2);
    //If integral keys were used, nothing was collected and there is nothing to merge back
    if (!xbuf_used || n_keys) {
       xbuf.clear();
@@ -208,7 +208,7 @@ inline SizeType adaptive_merge_n_keys_intbuf(SizeType &rl_block, SizeType len1, 
 {
    typedef SizeType size_type;
    size_type l_block = rl_block;
-   size_type l_intbuf = xbuf.capacity() >= l_block ? 0u : l_block;
+   const size_type l_intbuf = xbuf.capacity() >= l_block ? 0u : l_block;
    size_type n_keys = 0u;
 
    //If the additional memory holds the block buffer and the integral keys of all the

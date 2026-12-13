@@ -57,7 +57,7 @@ class destruct_n
       }
    }
    private:
-   RandItUninit m_ptr;
+   const RandItUninit m_ptr;
    std::size_t m_size;
 };
 

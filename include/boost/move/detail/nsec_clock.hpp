@@ -136,7 +136,7 @@ namespace boost { namespace move_detail {
 
 BOOST_MOVE_FORCEINLINE boost::uint64_t nsec_clock() BOOST_NOEXCEPT
 {
-   boost::uint64_t count = ::mach_absolute_time();
+   const boost::uint64_t count = ::mach_absolute_time();
 
    mach_timebase_info_data_t info;
    mach_timebase_info(&info);
@@ -260,7 +260,7 @@ inline void cpu_timer::resume() BOOST_NOEXCEPT
 {
    if (is_stopped())
    {
-      cpu_times current (m_times);
+      const cpu_times current (m_times);
       start();
       m_times.wall   -= current.wall;
       m_times.user   -= current.user;

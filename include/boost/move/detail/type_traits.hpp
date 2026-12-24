@@ -82,28 +82,27 @@
 #   define BOOST_MOVE_IS_POD(T)                    (__is_pod(T) && __has_trivial_constructor(T))
 #   define BOOST_MOVE_IS_EMPTY(T)                  __is_empty(T)
 #   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T)   __has_trivial_constructor(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T)    (__has_trivial_destructor(T) || ::boost::move_detail::is_pod<T>::value)
+#   define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T)    __has_trivial_destructor(T)
 #   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T)   (__has_nothrow_constructor(T) || ::boost::move_detail::is_trivially_default_constructible<T>::value)
 //From MSVC 14.1 (Visual 2017) the trivially and nothrow constructible/assignable intrinsics
-//are exact. The older definitions add the is_pod shortcut themselves.
+//are exact.
 #   if defined(BOOST_MSVC) && (BOOST_MSVC >= 1910)
 #     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __is_trivially_constructible(T, const T&)
 #     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)      __is_trivially_assignable(T&, const T&)
 #     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __is_nothrow_constructible(T, const T&)
 #     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)      __is_nothrow_assignable(T&, const T&)
 #   else
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__has_trivial_copy(T)|| ::boost::move_detail::is_pod<T>::value)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)      (__has_trivial_assign(T) || ::boost::move_detail::is_pod<T>::value)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy(T) || ::boost::move_detail::is_trivially_copy_constructible<T>::value)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)      (__has_nothrow_assign(T) || ::boost::move_detail::is_trivially_copy_assignable<T>::value)
+#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
+#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)      __has_trivial_assign(T)
+#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy(T) || __has_trivial_copy(T))
+#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)      (__has_nothrow_assign(T) || __has_trivial_assign(T))
 #   endif
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
 #   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
 //MSVC 11.0 and 12.0 (Visual 2012 and 2013) __has_trivial_move_constructor/assign
 //return false for all types, even PODs. From MSVC 14.1 (Visual 2017) the trivially
-//and nothrow constructible/assignable intrinsics are exact. The older definitions
-//add the is_pod shortcut themselves.
+//and nothrow constructible/assignable intrinsics are exact.
 #   if defined(BOOST_MSVC) && (BOOST_MSVC >= 1910)
 #       define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)   __is_trivially_constructible(T, T&&)
 #       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)        __is_trivially_assignable(T&, T&&)
@@ -113,12 +112,12 @@
 #       define BOOST_MOVE_IS_NOTHROW_ASSIGNABLE(T, U)       __is_nothrow_assignable(T, U)
 #   else
 #     if defined(_MSC_VER) && (_MSC_VER >= 1900)
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)   (__has_trivial_move_constructor(T) || ::boost::move_detail::is_pod<T>::value)
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)        (__has_trivial_move_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)   __has_trivial_move_constructor(T)
+#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)        __has_trivial_move_assign(T)
 #     endif
 #     if _MSC_FULL_VER >= 180020827
-#       define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)        (__is_nothrow_assignable(T&, T&&) || ::boost::move_detail::is_pod<T>::value)
-#       define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)   (__is_nothrow_constructible(T, T&&) || ::boost::move_detail::is_pod<T>::value)
+#       define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)        __is_nothrow_assignable(T&, T&&)
+#       define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)   __is_nothrow_constructible(T, T&&)
 #     endif
 #   endif
 //MSVC 12.0 (Visual 2013) __is_assignable ignores deleted assignment operators
@@ -178,14 +177,14 @@
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_trivially_constructible)
 #     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__is_constructible(T, const T &) && __is_trivially_constructible(T, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_copy)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__has_trivial_copy(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
 #   endif
 
 //    BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_trivially_assignable)
 #     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) (__is_assignable(T&, const T &) && __is_trivially_assignable(T&, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_assign)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) (__has_trivial_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
 #   endif
 
 //    BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR
@@ -207,14 +206,14 @@
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_nothrow_constructible)
 #     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__is_constructible(T, const T &) && __is_nothrow_constructible(T, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_copy)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
 #   endif
 
 //    BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_nothrow_assignable)
 #     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) (__is_assignable(T&, const T &) && __is_nothrow_assignable(T&, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_assign)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) (__has_nothrow_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 #   endif
 
 //    BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE
@@ -247,28 +246,28 @@
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_trivially_constructible)
 #     define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__is_constructible(T, T&&) && __is_trivially_constructible(T, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_move_constructor)
-#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__has_trivial_move_constructor(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) __has_trivial_move_constructor(T)
 #   endif
 
 //    BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_trivially_assignable)
 #     define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) (__is_assignable(T&, T&&) && __is_trivially_assignable(T&, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_move_assign)
-#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) (__has_trivial_move_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) __has_trivial_move_assign(T)
 #   endif
 
 //    BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_nothrow_constructible)
 #     define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) (__is_constructible(T, T&&) && __is_nothrow_constructible(T, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_move_constructor)
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) (__has_nothrow_move_constructor(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) __has_nothrow_move_constructor(T)
 #   endif
 
 //    BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_nothrow_assignable)
 #     define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) (__is_assignable(T&, T&&) && __is_nothrow_assignable(T&, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_move_assign)
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) (__has_nothrow_move_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) __has_nothrow_move_assign(T)
 #   endif
 
 #   endif   //BOOST_NO_CXX11_RVALUE_REFERENCES
@@ -280,16 +279,10 @@
 
 #if defined(__GNUC__) && ((__GNUC__ > 4) || ((__GNUC__ == 4) && (__GNUC_MINOR__ >= 3) && !defined(__GCCXML__))) && !defined(BOOST_CLANG)
 
-#ifdef BOOST_INTEL
-#  define BOOST_MOVE_INTEL_TT_OPTS || ::boost::move_detail::is_pod<T>::value
-#else
-#  define BOOST_MOVE_INTEL_TT_OPTS
-#endif
-
 #   define BOOST_MOVE_IS_UNION(T) __is_union(T)
 #   define BOOST_MOVE_IS_POD(T) __is_pod(T)
 #   define BOOST_MOVE_IS_EMPTY(T) __is_empty(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) ((__has_trivial_constructor(T) BOOST_MOVE_INTEL_TT_OPTS))
+#   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
 
 #   if defined(BOOST_GCC) && (BOOST_GCC > 50000)
 #     if (BOOST_GCC < 80000)
@@ -326,8 +319,8 @@
 #       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) (__is_trivially_assignable(T&, T&&))
 #     endif
 #   else
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__has_trivial_copy(T) || ::boost::move_detail::is_pod<T>::value)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) (__has_trivial_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
+#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
 #   endif
 
 //__is_trivially_destructible is false for deleted destructors (GCC 16 warns when
@@ -339,12 +332,11 @@
 #     endif
 #   endif
 #   if !defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
-#     define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) (__has_trivial_destructor(T) BOOST_MOVE_INTEL_TT_OPTS)
+#     define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
 #   endif
-#   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) (__has_nothrow_constructor(T) BOOST_MOVE_INTEL_TT_OPTS)
-//__is_nothrow_constructible/assignable are exact (GCC 12 and newer). The older
-//__has_nothrow_copy/assign add the is_pod shortcut. Without the builtins, the nothrow
-//move traits use the noexcept fallbacks below.
+#   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
+//__is_nothrow_constructible/assignable are exact (GCC 12 and newer). Without the
+//builtins, the nothrow move traits use the noexcept fallbacks below.
 #   if defined(__has_builtin)
 #     if __has_builtin(__is_nothrow_constructible)
 #       define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __is_nothrow_constructible(T, const T &)
@@ -360,10 +352,10 @@
 #     endif
 #   endif
 #   if !defined(BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
 #   endif
 #   if !defined(BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) (__has_nothrow_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 #   endif
 
 #  if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_NO_CXX11_SFINAE_EXPR) && \
@@ -416,12 +408,12 @@
 #   define BOOST_MOVE_IS_POD(T) __is_pod(T)
 #   define BOOST_MOVE_IS_EMPTY(T) __is_empty(T)
 #   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__has_trivial_copy(T) || ::boost::move_detail::is_pod<T>::value)
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) (__has_trivial_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#   define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
+#   define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
 #   define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
 #   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy(T) || ::boost::move_detail::is_pod<T>::value)
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) (__has_nothrow_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#   define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
+#   define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
 #   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
@@ -433,12 +425,12 @@
 #   define BOOST_MOVE_IS_POD(T) __is_pod(T)
 #   define BOOST_MOVE_IS_EMPTY(T) __is_empty(T)
 #   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) (__has_trivial_default_constructor(T))
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__has_trivial_copy_constructor(T) || ::boost::move_detail::is_pod<T>::value)
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) (__has_trivial_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#   define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy_constructor(T)
+#   define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
 #   define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) (__has_trivial_destructor(T))
 #   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) (__has_nothrow_default_constructor(T))
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy_constructor(T) || ::boost::move_detail::is_pod<T>::value)
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) (__has_nothrow_assign(T) || ::boost::move_detail::is_pod<T>::value)
+#   define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy_constructor(T)
+#   define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
 #   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
@@ -507,7 +499,7 @@
 #     define BOOST_MOVE_IS_CONSTRUCTIBLE(T, U)  boost_move_tt_is_constructible<T, U>::value
 #  endif   //!BOOST_MOVE_IS_CONSTRUCTIBLE
 
-#  if !defined(BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN)
+#  if !defined(BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN) && !defined(BOOST_NO_CXX11_NOEXCEPT)
    template <typename T, typename U, bool = BOOST_MOVE_IS_ASSIGNABLE(T, U)>
    struct boost_move_tt_is_nothrow_assignable
    {
@@ -517,21 +509,13 @@
    template <typename T, typename U>
    struct boost_move_tt_is_nothrow_assignable<T, U, true>
    {
-      #if !defined(BOOST_NO_CXX11_NOEXCEPT)
       static const bool value = noexcept(boost_move_tt_declval<T>() = boost_move_tt_declval<U>());
-      #else
-      static const bool value = false;
-      #endif
    };
 
-#     if !defined(BOOST_NO_CXX11_NOEXCEPT)
-#        define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)    boost_move_tt_is_nothrow_assignable<T&, T&&>::value
-#     else
-#        define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)    (boost_move_tt_is_nothrow_assignable<T&, T&&>::value || ::boost::move_detail::is_pod<T>::value)
-#     endif
+#     define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) boost_move_tt_is_nothrow_assignable<T&, T&&>::value
 #  endif   //!BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN
 
-#  if !defined(BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR)
+#  if !defined(BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR) && !defined(BOOST_NO_CXX11_NOEXCEPT)
    template <typename T, typename U, bool = BOOST_MOVE_IS_CONSTRUCTIBLE(T, U)>
    struct boost_move_tt_is_nothrow_constructible
    {
@@ -541,11 +525,7 @@
    template <typename T, typename U>
    struct boost_move_tt_is_nothrow_constructible<T, U, true>
    {
-      #if !defined(BOOST_NO_CXX11_NOEXCEPT)
       static const bool value = noexcept(T(boost_move_tt_declval<U>()));
-      #else
-      static const bool value = false;
-      #endif
    };
 
    //Since C++20 (P0960) an array can be constructible from an array rvalue, but the
@@ -556,18 +536,14 @@
       static const bool value = false;
    };
 
-#     if !defined(BOOST_NO_CXX11_NOEXCEPT)
-#        define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)  boost_move_tt_is_nothrow_constructible<T, T&&>::value
-#     else
-#        define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)  (boost_move_tt_is_nothrow_constructible<T, T&&>::value || ::boost::move_detail::is_pod<T>::value)
-#     endif
+#     define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) boost_move_tt_is_nothrow_constructible<T, T&&>::value
 #  endif   //!BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR
 
 #endif   //BOOST_MOVE_TT_CXX11_SFINAE_EXPR
 
 //BOOST_MOVE_TT_EXACT_MOVE_TRAITS is defined if the four move intrinsics
 //(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR/ASSIGN and BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR/ASSIGN)
-//are exact: they do not use the is_pod shortcut, so they are false for a POD
+//are exact: they are false for a POD
 //whose move selects a constructor or assignment template that is not trivial or can throw.
 #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 #  if defined(BOOST_MSVC) && (BOOST_MSVC >= 1910)
@@ -589,7 +565,7 @@
 
 //BOOST_MOVE_TT_EXACT_COPY_TRAITS is defined if the four copy intrinsics
 //(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR/ASSIGN and BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR/ASSIGN)
-//are exact: they do not use the is_pod shortcut, so they are false for a POD
+//are exact: they are false for a POD
 //whose copy from a const lvalue selects a constructor or assignment template.
 #if defined(BOOST_MSVC) && (BOOST_MSVC >= 1910)
 #  define BOOST_MOVE_TT_EXACT_COPY_TRAITS
@@ -634,19 +610,27 @@
    #define BOOST_MOVE_IS_EMPTY_IMPL(T)    ::boost::move_detail::is_empty_nonintrinsic<T>::value
 #endif
 
-//Since C++11 a POD type can have deleted special members, so the is_pod shortcut
-//is valid only if the operation exists: each trait checks this first.
-//The copy and move traits do not use this shortcut: a copy from a const lvalue or a move
-//can select a constructor or assignment template that is not trivial and can throw (a POD
-//with user-declared copy members has no implicit move members, and its copy members can
-//take a non-const reference). The copy and move intrinsics that are not exact add it themselves.
+//The BOOST_MOVE_HAS_TRIVIAL/NOTHROW_XXX macros have only the result of the compiler. Some compilers
+//return false for POD types (e.g. MSVC 11.0 and 12.0 for the move operations, and MSVC for the
+//copy of arrays), so the traits add the is_pod shortcut. Since C++11 a POD type can have deleted
+//special members, so the shortcut is valid only if the operation exists: each trait checks this first.
 #define BOOST_MOVE_TT_POD_OR(T, INTRINSIC)   (::boost::move_detail::is_pod<T>::value || (INTRINSIC))
+
+//A copy from a const lvalue or a move can select a constructor or assignment template that is not
+//trivial and can throw (a POD with user-declared copy members has no implicit move members, and its
+//copy members can take a non-const reference), and the shortcut is wrong for these types. So the
+//copy and move traits do not use it with GCC and Clang, whose intrinsics are already true for PODs.
+#if defined(BOOST_GCC) || defined(BOOST_CLANG)
+   #define BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, INTRINSIC)  (INTRINSIC)
+#else
+   #define BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, INTRINSIC)  BOOST_MOVE_TT_POD_OR(T, INTRINSIC)
+#endif
 
 #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS)
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T)
 #elif defined(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR)
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)   (::boost::move_detail::is_copy_constructible<T>::value &&\
-                                                            BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T))
+                                                            BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)   (::boost::move_detail::is_copy_constructible<T>::value &&\
                                                             ::boost::move_detail::is_pod<T>::value)
@@ -675,7 +659,7 @@
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)
 #elif defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
-                                                            BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T))
+                                                            BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)))
 #elif defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
                                                             (::boost::move_detail::is_pod<T>::value ||\
@@ -689,7 +673,7 @@
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T) BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)
 #elif defined(BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN)
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T) (::boost::move_detail::is_copy_assignable<T>::value &&\
-                                                       BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T))
+                                                       BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T) (::boost::move_detail::is_copy_assignable<T>::value &&\
                                                        ::boost::move_detail::is_pod<T>::value)
@@ -699,7 +683,7 @@
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)
 #elif defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  (::boost::move_detail::is_move_assignable<T>::value &&\
-                                                        BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T))
+                                                        BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)))
 #elif defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  (::boost::move_detail::is_move_assignable<T>::value &&\
                                                         (::boost::move_detail::is_pod<T>::value ||\
@@ -742,7 +726,7 @@
    #define BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T)
 #elif defined(BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR)
    #define BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T)   (::boost::move_detail::is_copy_constructible<T>::value &&\
-                                                          BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T))
+                                                          BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)
 #endif
@@ -751,7 +735,7 @@
    #define BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T) BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)
 #elif defined(BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN)
    #define BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T) (::boost::move_detail::is_copy_assignable<T>::value &&\
-                                                     BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T))
+                                                     BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T) BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T)
 #endif
@@ -760,7 +744,7 @@
    #define BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)
 #elif defined(BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR)
    #define BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
-                                                          BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T))
+                                                          BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)
 #endif
@@ -769,7 +753,7 @@
    #define BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T) BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)
 #elif defined(BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN)
    #define BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T) (::boost::move_detail::is_move_assignable<T>::value &&\
-                                                     BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T))
+                                                     BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T) BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)
 #endif

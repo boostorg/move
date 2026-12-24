@@ -195,28 +195,28 @@ namespace trivial_but_not_pod_test
 void test()
 {
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_pod<trivial_but_not_pod>::value));
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_copy_constructible<trivial_but_not_pod>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_copy_assignable<trivial_but_not_pod>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_destructible<trivial_but_not_pod>::value));
    #endif
    //Without rvalue references a move is a copy, so the copy intrinsics are used
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR) ||\
-       (defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && defined(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR))
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR) ||\
+       (defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR))
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_move_constructible<trivial_but_not_pod>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN) ||\
-       (defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && defined(BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN))
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN) ||\
+       (defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN))
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_move_assignable<trivial_but_not_pod>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_nothrow_copy_constructible<trivial_but_not_pod>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_nothrow_move_constructible<trivial_but_not_pod>::value));
    #endif
 }
@@ -295,16 +295,16 @@ void test()
    BOOST_MOVE_STATIC_ASSERT(!(boost::move_detail::is_nothrow_move_assignable<pod_deleted_move_assign>::value));
    //The other members of these types are still trivial. Some compilers (e.g. GCC 4.8)
    //do not report these types as POD, so check only if the intrinsic is available.
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_copy_constructible<pod_deleted_move_ctor>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_move_assignable<pod_deleted_move_ctor>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_copy_assignable<pod_deleted_move_assign>::value));
    #endif
-   #if defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR)
+   #if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR)
    BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_trivially_move_constructible<pod_deleted_move_assign>::value));
    #endif
    #endif   //!defined(BOOST_NO_CXX11_DEFAULTED_MOVES)

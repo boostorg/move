@@ -55,22 +55,26 @@
 // up on the compiler support:
 //
 // (these should largely ignore cv-qualifiers)
+// The BOOST_MOVE_PSEUDOBUILTIN_HAS_XXX(T) macros are defined only if the compiler can give the result,
+// with an intrinsic or an equivalent expression (e.g. noexcept). They can be wrong for some types,
+// so use the traits, not these macros, to get the value.
+//
 // BOOST_MOVE_IS_POD(T) should evaluate to true if T is a POD type
-// BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) should evaluate to true if "T x;" has no effect
-// BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) should evaluate to true if T(t) <==> memcpy
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T) should evaluate to true if "T x;" has no effect
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) should evaluate to true if T(t) <==> memcpy
 // (Note: this trait does not guarantee T is copy constructible, the copy constructor could be deleted but still be trivial)
-// BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) should evaluate to true if T(boost::move(t)) <==> memcpy
-// BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) should evaluate to true if t = u <==> memcpy
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) should evaluate to true if T(boost::move(t)) <==> memcpy
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T) should evaluate to true if t = u <==> memcpy
 // (Note: this trait does not guarantee T is assignable , the copy assignmen could be deleted but still be trivial)
-// BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) should evaluate to true if t = boost::move(u) <==> memcpy
-// BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) should evaluate to true if ~T() has no effect
-// BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) should evaluate to true if "T x;" can not throw
-// BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) should evaluate to true if T(t) can not throw
-// BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) should evaluate to true if t = u can not throw
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T) should evaluate to true if t = boost::move(u) <==> memcpy
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T) should evaluate to true if ~T() has no effect
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T) should evaluate to true if "T x;" can not throw
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) should evaluate to true if T(t) can not throw
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T) should evaluate to true if t = u can not throw
 // BOOST_MOVE_IS_ENUM(T) should evaluate to true it t is a union type.
 // BOOST_MOVE_IS_ABSTRACT(T) should evaluate to true if T is an abstract class.
-// BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) should evaluate to true if T has a non-throwing move constructor.
-// BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) should evaluate to true if T has a non-throwing move assignment operator.
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) should evaluate to true if T has a non-throwing move constructor.
+// BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T) should evaluate to true if T has a non-throwing move assignment operator.
 //
 // The following can also be defined: when detected our implementation is greatly simplified.
 //
@@ -81,21 +85,21 @@
 #   define BOOST_MOVE_IS_UNION(T) __is_union(T)
 #   define BOOST_MOVE_IS_POD(T)                    (__is_pod(T) && __has_trivial_constructor(T))
 #   define BOOST_MOVE_IS_EMPTY(T)                  __is_empty(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T)   __has_trivial_constructor(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T)    __has_trivial_destructor(T)
-#   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T)   (__has_nothrow_constructor(T) || ::boost::move_detail::is_trivially_default_constructible<T>::value)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T)   __has_trivial_constructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T)    __has_trivial_destructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T)   (__has_nothrow_constructor(T) || ::boost::move_detail::is_trivially_default_constructible<T>::value)
 //From MSVC 14.1 (Visual 2017) the trivially and nothrow constructible/assignable intrinsics
 //are exact.
 #   if defined(BOOST_MSVC) && (BOOST_MSVC >= 1910)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __is_trivially_constructible(T, const T&)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)      __is_trivially_assignable(T&, const T&)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __is_nothrow_constructible(T, const T&)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)      __is_nothrow_assignable(T&, const T&)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __is_trivially_constructible(T, const T&)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T)      __is_trivially_assignable(T&, const T&)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __is_nothrow_constructible(T, const T&)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T)      __is_nothrow_assignable(T&, const T&)
 #   else
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)      __has_trivial_assign(T)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy(T) || __has_trivial_copy(T))
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)      (__has_nothrow_assign(T) || __has_trivial_assign(T))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T)      __has_trivial_assign(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__has_nothrow_copy(T) || __has_trivial_copy(T))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T)      (__has_nothrow_assign(T) || __has_trivial_assign(T))
 #   endif
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
@@ -104,20 +108,20 @@
 //return false for all types, even PODs. From MSVC 14.1 (Visual 2017) the trivially
 //and nothrow constructible/assignable intrinsics are exact.
 #   if defined(BOOST_MSVC) && (BOOST_MSVC >= 1910)
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)   __is_trivially_constructible(T, T&&)
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)        __is_trivially_assignable(T&, T&&)
-#       define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)        __is_nothrow_assignable(T&, T&&)
-#       define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)   __is_nothrow_constructible(T, T&&)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)   __is_trivially_constructible(T, T&&)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T)        __is_trivially_assignable(T&, T&&)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T)        __is_nothrow_assignable(T&, T&&)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)   __is_nothrow_constructible(T, T&&)
 #       define BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE(T, U)    __is_nothrow_constructible(T, U)
 #       define BOOST_MOVE_IS_NOTHROW_ASSIGNABLE(T, U)       __is_nothrow_assignable(T, U)
 #   else
 #     if defined(_MSC_VER) && (_MSC_VER >= 1900)
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)   __has_trivial_move_constructor(T)
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)        __has_trivial_move_assign(T)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)   __has_trivial_move_constructor(T)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T)        __has_trivial_move_assign(T)
 #     endif
 #     if _MSC_FULL_VER >= 180020827
-#       define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)        __is_nothrow_assignable(T&, T&&)
-#       define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)   __is_nothrow_constructible(T, T&&)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T)        __is_nothrow_assignable(T&, T&&)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)   __is_nothrow_constructible(T, T&&)
 #     endif
 #   endif
 //MSVC 12.0 (Visual 2013) __is_assignable ignores deleted assignment operators
@@ -166,54 +170,54 @@
 #     define BOOST_MOVE_IS_EMPTY(T) __is_empty(T)
 #   endif
 
-//    BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_trivially_constructible)
-#     define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) __is_trivially_constructible(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T) __is_trivially_constructible(T)
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_constructor)
-#     define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
 #   endif
 
-//    BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_trivially_constructible)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__is_constructible(T, const T &) && __is_trivially_constructible(T, const T &))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__is_constructible(T, const T &) && __is_trivially_constructible(T, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_copy)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
 #   endif
 
-//    BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_trivially_assignable)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) (__is_assignable(T&, const T &) && __is_trivially_assignable(T&, const T &))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T) (__is_assignable(T&, const T &) && __is_trivially_assignable(T&, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_assign)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
 #   endif
 
-//    BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_trivially_destructible)
-#     define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) __is_trivially_destructible(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T) __is_trivially_destructible(T)
 #     define BOOST_MOVE_TT_EXACT_TRIVIAL_DESTRUCTOR
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_destructor)
-#     define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
 #   endif
 
-//    BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_nothrow_constructible)
-#     define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) __is_nothrow_constructible(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T) __is_nothrow_constructible(T)
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_constructor)
-#     define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
 #   endif
 
-//    BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_nothrow_constructible)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__is_constructible(T, const T &) && __is_nothrow_constructible(T, const T &))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) (__is_constructible(T, const T &) && __is_nothrow_constructible(T, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_copy)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
 #   endif
 
-//    BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_nothrow_assignable)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) (__is_assignable(T&, const T &) && __is_nothrow_assignable(T&, const T &))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T) (__is_assignable(T&, const T &) && __is_nothrow_assignable(T&, const T &))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_assign)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 #   endif
 
 //    BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE
@@ -242,32 +246,32 @@
 #     define BOOST_MOVE_IS_ASSIGNABLE(T, U) __is_assignable(T, U)
 #   endif
 
-//    BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_trivially_constructible)
-#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__is_constructible(T, T&&) && __is_trivially_constructible(T, T&&))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__is_constructible(T, T&&) && __is_trivially_constructible(T, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_move_constructor)
-#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) __has_trivial_move_constructor(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) __has_trivial_move_constructor(T)
 #   endif
 
-//    BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_trivially_assignable)
-#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) (__is_assignable(T&, T&&) && __is_trivially_assignable(T&, T&&))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T) (__is_assignable(T&, T&&) && __is_trivially_assignable(T&, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_trivial_move_assign)
-#     define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) __has_trivial_move_assign(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T) __has_trivial_move_assign(T)
 #   endif
 
-//    BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR
 #   if BOOST_MOVE_HAS_TRAIT(is_constructible) && BOOST_MOVE_HAS_TRAIT(is_nothrow_constructible)
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) (__is_constructible(T, T&&) && __is_nothrow_constructible(T, T&&))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) (__is_constructible(T, T&&) && __is_nothrow_constructible(T, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_move_constructor)
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) __has_nothrow_move_constructor(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) __has_nothrow_move_constructor(T)
 #   endif
 
-//    BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN
+//    BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_nothrow_assignable)
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) (__is_assignable(T&, T&&) && __is_nothrow_assignable(T&, T&&))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T) (__is_assignable(T&, T&&) && __is_nothrow_assignable(T&, T&&))
 #   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_move_assign)
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) __has_nothrow_move_assign(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T) __has_nothrow_move_assign(T)
 #   endif
 
 #   endif   //BOOST_NO_CXX11_RVALUE_REFERENCES
@@ -282,7 +286,7 @@
 #   define BOOST_MOVE_IS_UNION(T) __is_union(T)
 #   define BOOST_MOVE_IS_POD(T) __is_pod(T)
 #   define BOOST_MOVE_IS_EMPTY(T) __is_empty(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
 
 #   if defined(BOOST_GCC) && (BOOST_GCC > 50000)
 #     if (BOOST_GCC < 80000)
@@ -303,59 +307,59 @@
             static const bool value = false;
          };
 
-#        define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) \
+#        define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) \
             (boost_move_tt_is_trivially_constructible_if<T, const T &, __has_trivial_copy(T)>::value)
 #     else
-#        define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__is_trivially_constructible(T, const T &))
+#        define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) (__is_trivially_constructible(T, const T &))
 #     endif
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) (__is_trivially_assignable(T&, const T &))
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T) (__is_trivially_assignable(T&, const T &))
 #     if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 #       if (BOOST_GCC < 80000)
-#          define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) \
-               (boost_move_tt_is_trivially_constructible_if<T, T&&, BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)>::value)
+#          define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) \
+               (boost_move_tt_is_trivially_constructible_if<T, T&&, BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)>::value)
 #       else
-#          define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__is_trivially_constructible(T, T&&))
+#          define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__is_trivially_constructible(T, T&&))
 #       endif
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) (__is_trivially_assignable(T&, T&&))
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T) (__is_trivially_assignable(T&, T&&))
 #     endif
 #   else
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
 #   endif
 
 //__is_trivially_destructible is false for deleted destructors (GCC 16 warns when
 //__has_trivial_destructor is used with them)
 #   if defined(__has_builtin)
 #     if __has_builtin(__is_trivially_destructible)
-#       define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) __is_trivially_destructible(T)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T) __is_trivially_destructible(T)
 #       define BOOST_MOVE_TT_EXACT_TRIVIAL_DESTRUCTOR
 #     endif
 #   endif
-#   if !defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
-#     define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
+#   if !defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
 #   endif
-#   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
 //__is_nothrow_constructible/assignable are exact (GCC 12 and newer). Without the
 //builtins, the nothrow move traits use the noexcept fallbacks below.
 #   if defined(__has_builtin)
 #     if __has_builtin(__is_nothrow_constructible)
-#       define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __is_nothrow_constructible(T, const T &)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __is_nothrow_constructible(T, const T &)
 #       if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
-#         define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) __is_nothrow_constructible(T, T&&)
+#         define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) __is_nothrow_constructible(T, T&&)
 #       endif
 #     endif
 #     if __has_builtin(__is_nothrow_assignable)
-#       define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __is_nothrow_assignable(T&, const T &)
+#       define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T) __is_nothrow_assignable(T&, const T &)
 #       if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
-#         define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) __is_nothrow_assignable(T&, T&&)
+#         define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T) __is_nothrow_assignable(T&, T&&)
 #       endif
 #     endif
 #   endif
-#   if !defined(BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
+#   if !defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
 #   endif
-#   if !defined(BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN)
-#     define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
+#   if !defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 #   endif
 
 #  if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES) && !defined(BOOST_NO_CXX11_SFINAE_EXPR) && \
@@ -407,13 +411,13 @@
 #   define BOOST_MOVE_IS_UNION(T) __is_union(T)
 #   define BOOST_MOVE_IS_POD(T) __is_pod(T)
 #   define BOOST_MOVE_IS_EMPTY(T) __is_empty(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
-#   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T) __has_trivial_constructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T) __has_trivial_destructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T) __has_nothrow_constructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
 #   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
@@ -424,13 +428,13 @@
 #   define BOOST_MOVE_IS_UNION(T) __is_union(T)
 #   define BOOST_MOVE_IS_POD(T) __is_pod(T)
 #   define BOOST_MOVE_IS_EMPTY(T) __is_empty(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) (__has_trivial_default_constructor(T))
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy_constructor(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
-#   define BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T) (__has_trivial_destructor(T))
-#   define BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T) (__has_nothrow_default_constructor(T))
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy_constructor(T)
-#   define BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T) (__has_trivial_default_constructor(T))
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T) __has_trivial_copy_constructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T) __has_trivial_assign(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T) (__has_trivial_destructor(T))
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T) (__has_nothrow_default_constructor(T))
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T) __has_nothrow_copy_constructor(T)
+#   define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T) __has_nothrow_assign(T)
 
 #   define BOOST_MOVE_IS_ENUM(T) __is_enum(T)
 #   define BOOST_MOVE_IS_ABSTRACT(T) __is_abstract(T)
@@ -499,7 +503,7 @@
 #     define BOOST_MOVE_IS_CONSTRUCTIBLE(T, U)  boost_move_tt_is_constructible<T, U>::value
 #  endif   //!BOOST_MOVE_IS_CONSTRUCTIBLE
 
-#  if !defined(BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN) && !defined(BOOST_NO_CXX11_NOEXCEPT)
+#  if !defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN) && !defined(BOOST_NO_CXX11_NOEXCEPT)
    template <typename T, typename U, bool = BOOST_MOVE_IS_ASSIGNABLE(T, U)>
    struct boost_move_tt_is_nothrow_assignable
    {
@@ -512,10 +516,10 @@
       static const bool value = noexcept(boost_move_tt_declval<T>() = boost_move_tt_declval<U>());
    };
 
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T) boost_move_tt_is_nothrow_assignable<T&, T&&>::value
-#  endif   //!BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T) boost_move_tt_is_nothrow_assignable<T&, T&&>::value
+#  endif   //!BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN
 
-#  if !defined(BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR) && !defined(BOOST_NO_CXX11_NOEXCEPT)
+#  if !defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR) && !defined(BOOST_NO_CXX11_NOEXCEPT)
    template <typename T, typename U, bool = BOOST_MOVE_IS_CONSTRUCTIBLE(T, U)>
    struct boost_move_tt_is_nothrow_constructible
    {
@@ -536,13 +540,13 @@
       static const bool value = false;
    };
 
-#     define BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) boost_move_tt_is_nothrow_constructible<T, T&&>::value
-#  endif   //!BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T) boost_move_tt_is_nothrow_constructible<T, T&&>::value
+#  endif   //!BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR
 
 #endif   //BOOST_MOVE_TT_CXX11_SFINAE_EXPR
 
 //BOOST_MOVE_TT_EXACT_MOVE_TRAITS is defined if the four move intrinsics
-//(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR/ASSIGN and BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR/ASSIGN)
+//(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR/ASSIGN and BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR/ASSIGN)
 //are exact: they are false for a POD
 //whose move selects a constructor or assignment template that is not trivial or can throw.
 #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
@@ -564,7 +568,7 @@
 #endif   //!defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
 
 //BOOST_MOVE_TT_EXACT_COPY_TRAITS is defined if the four copy intrinsics
-//(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR/ASSIGN and BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR/ASSIGN)
+//(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR/ASSIGN and BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR/ASSIGN)
 //are exact: they are false for a POD
 //whose copy from a const lvalue selects a constructor or assignment template.
 #if defined(BOOST_MSVC) && (BOOST_MSVC >= 1910)
@@ -581,7 +585,7 @@
 #  endif
 #endif
 
-//BOOST_MOVE_TT_EXACT_TRIVIAL_DESTRUCTOR is defined if BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR
+//BOOST_MOVE_TT_EXACT_TRIVIAL_DESTRUCTOR is defined if BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR
 //is __is_trivially_destructible, which is false for a deleted or inaccessible destructor.
 //
 //The exact intrinsics are false if the operation is deleted or inaccessible, so the
@@ -610,9 +614,9 @@
    #define BOOST_MOVE_IS_EMPTY_IMPL(T)    ::boost::move_detail::is_empty_nonintrinsic<T>::value
 #endif
 
-//The BOOST_MOVE_HAS_TRIVIAL/NOTHROW_XXX macros have only the result of the compiler. Some compilers
-//return false for POD types (e.g. MSVC 11.0 and 12.0 for the move operations, and MSVC for the
-//copy of arrays), so the traits add the is_pod shortcut. Since C++11 a POD type can have deleted
+//The BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL/NOTHROW_XXX macros have only the result of the compiler.
+//Some compilers return false for POD types (e.g. MSVC 11.0 and 12.0 for the move operations, and
+//MSVC for the copy of arrays), so the traits add the is_pod shortcut. Since C++11 a POD type can have deleted
 //special members, so the shortcut is valid only if the operation exists: each trait checks this first.
 #define BOOST_MOVE_TT_POD_OR(T, INTRINSIC)   (::boost::move_detail::is_pod<T>::value || (INTRINSIC))
 
@@ -627,18 +631,18 @@
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS)
-   #define BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T)
-#elif defined(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR)
+   #define BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR)
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)   (::boost::move_detail::is_copy_constructible<T>::value &&\
-                                                            BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR(T)))
+                                                            BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)   (::boost::move_detail::is_copy_constructible<T>::value &&\
                                                             ::boost::move_detail::is_pod<T>::value)
 #endif
 
-#ifdef BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR
+#ifdef BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR
    #define BOOST_MOVE_IS_TRIVIALLY_DEFAULT_CONSTRUCTIBLE(T)  (::boost::move_detail::is_default_constructible<T>::value &&\
-                                                              BOOST_MOVE_TT_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T)))
+                                                              BOOST_MOVE_TT_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_DEFAULT_CONSTRUCTIBLE(T)  (::boost::move_detail::is_default_constructible<T>::value &&\
                                                               ::boost::move_detail::is_pod<T>::value)
@@ -656,10 +660,10 @@
    (!::boost::move_detail::has_move_emulation_enabled_impl<T>::value && (TRAIT))
 
 #if defined(BOOST_MOVE_TT_EXACT_MOVE_TRAITS)
-   #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)
-#elif defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR)
+   #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
-                                                            BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)))
+                                                            BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T)))
 #elif defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
                                                             (::boost::move_detail::is_pod<T>::value ||\
@@ -670,20 +674,20 @@
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS)
-   #define BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T) BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)
-#elif defined(BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN)
+   #define BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T) BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN)
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T) (::boost::move_detail::is_copy_assignable<T>::value &&\
-                                                       BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN(T)))
+                                                       BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN(T)))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T) (::boost::move_detail::is_copy_assignable<T>::value &&\
                                                        ::boost::move_detail::is_pod<T>::value)
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_MOVE_TRAITS)
-   #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)
-#elif defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN)
+   #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  (::boost::move_detail::is_move_assignable<T>::value &&\
-                                                        BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T)))
+                                                        BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN(T)))
 #elif defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
    #define BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)  (::boost::move_detail::is_move_assignable<T>::value &&\
                                                         (::boost::move_detail::is_pod<T>::value ||\
@@ -694,10 +698,10 @@
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_TRIVIAL_DESTRUCTOR)
-   #define BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T)   BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T)
-#elif defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
+   #define BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T)   BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR)
    #define BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T)   (::boost::move_detail::is_destructible<T>::value &&\
-                                                      BOOST_MOVE_TT_POD_OR(T, BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR(T)))
+                                                      BOOST_MOVE_TT_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T)   (::boost::move_detail::is_destructible<T>::value &&\
                                                       ::boost::move_detail::is_pod<T>::value)
@@ -705,9 +709,9 @@
 
 //BOOST_MOVE_IS_TRIVIALLY_COPYABLE is only defined when the result is exact: the intrinsic,
 //or all the trivial copy, move and destructor intrinsics
-#if !defined(BOOST_MOVE_IS_TRIVIALLY_COPYABLE) && defined(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR) && \
-    defined(BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN) && defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR) && \
-    defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR) && defined(BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN)
+#if !defined(BOOST_MOVE_IS_TRIVIALLY_COPYABLE) && defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_CONSTRUCTOR) && \
+    defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_COPY_ASSIGN) && defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR) && \
+    defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_CONSTRUCTOR) && defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_MOVE_ASSIGN)
    #define BOOST_MOVE_IS_TRIVIALLY_COPYABLE(T)  (BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T) &&\
                                                  BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T)    &&\
                                                  BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T) &&\
@@ -715,45 +719,45 @@
                                                  BOOST_MOVE_IS_TRIVIALLY_DESTRUCTIBLE(T))
 #endif
 
-#ifdef BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR
+#ifdef BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR
    #define BOOST_MOVE_IS_NOTHROW_DEFAULT_CONSTRUCTIBLE(T)  (::boost::move_detail::is_default_constructible<T>::value &&\
-                                                            BOOST_MOVE_TT_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_CONSTRUCTOR(T)))
+                                                            BOOST_MOVE_TT_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_DEFAULT_CONSTRUCTIBLE(T)  BOOST_MOVE_IS_TRIVIALLY_DEFAULT_CONSTRUCTIBLE(T)
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS)
-   #define BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T)
-#elif defined(BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR)
+   #define BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR)
    #define BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T)   (::boost::move_detail::is_copy_constructible<T>::value &&\
-                                                          BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_COPY_CONSTRUCTOR(T)))
+                                                          BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_COPY_CONSTRUCTIBLE(T)   BOOST_MOVE_IS_TRIVIALLY_COPY_CONSTRUCTIBLE(T)
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_COPY_TRAITS)
-   #define BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T) BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)
-#elif defined(BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN)
+   #define BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T) BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN)
    #define BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T) (::boost::move_detail::is_copy_assignable<T>::value &&\
-                                                     BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_COPY_ASSIGN(T)))
+                                                     BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_COPY_ASSIGN(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_COPY_ASSIGNABLE(T) BOOST_MOVE_IS_TRIVIALLY_COPY_ASSIGNABLE(T)
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_MOVE_TRAITS)
-   #define BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)
-#elif defined(BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR)
+   #define BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR)
    #define BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T)   (::boost::move_detail::is_move_constructible<T>::value &&\
-                                                          BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)))
+                                                          BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_MOVE_CONSTRUCTIBLE(T)   BOOST_MOVE_IS_TRIVIALLY_MOVE_CONSTRUCTIBLE(T)
 #endif
 
 #if defined(BOOST_MOVE_TT_EXACT_MOVE_TRAITS)
-   #define BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T) BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)
-#elif defined(BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN)
+   #define BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T) BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T)
+#elif defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN)
    #define BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T) (::boost::move_detail::is_move_assignable<T>::value &&\
-                                                     BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_HAS_NOTHROW_MOVE_ASSIGN(T)))
+                                                     BOOST_MOVE_TT_COPY_MOVE_POD_OR(T, BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T)))
 #else
    #define BOOST_MOVE_IS_NOTHROW_MOVE_ASSIGNABLE(T) BOOST_MOVE_IS_TRIVIALLY_MOVE_ASSIGNABLE(T)
 #endif
@@ -1309,22 +1313,22 @@ struct is_final
 //////////////////////////////////////
 #if (defined(BOOST_MSVC) && defined(BOOST_MSVC_FULL_VER) && (BOOST_MSVC_FULL_VER >=140050215))\
          || (defined(BOOST_INTEL) && defined(_MSC_VER) && (_MSC_VER >= 1500))
-#  define BOOST_MOVE_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
+#  define BOOST_MOVE_PSEUDOBUILTIN_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
 #elif defined(BOOST_CLANG) && defined(__has_feature)
 #  if __has_feature(has_virtual_destructor)
-#     define BOOST_MOVE_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
+#     define BOOST_MOVE_PSEUDOBUILTIN_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
 #  endif
 #elif defined(__GNUC__) && ((__GNUC__ > 4) || ((__GNUC__ == 4) && (__GNUC_MINOR__ >= 3) && !defined(__GCCXML__))) && !defined(BOOST_CLANG)
-#  define BOOST_MOVE_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
+#  define BOOST_MOVE_PSEUDOBUILTIN_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
 #elif defined(__ghs__) && (__GHS_VERSION_NUMBER >= 600)
-#  define BOOST_MOVE_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
+#  define BOOST_MOVE_PSEUDOBUILTIN_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
 #elif defined(BOOST_CODEGEARC)
-#  define BOOST_MOVE_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
+#  define BOOST_MOVE_PSEUDOBUILTIN_HAS_VIRTUAL_DESTRUCTOR(T) __has_virtual_destructor(T)
 #endif
 
-#ifdef BOOST_MOVE_HAS_VIRTUAL_DESTRUCTOR
+#ifdef BOOST_MOVE_PSEUDOBUILTIN_HAS_VIRTUAL_DESTRUCTOR
    template<class T>
-   struct has_virtual_destructor{   static const bool value = BOOST_MOVE_HAS_VIRTUAL_DESTRUCTOR(T);  };
+   struct has_virtual_destructor{   static const bool value = BOOST_MOVE_PSEUDOBUILTIN_HAS_VIRTUAL_DESTRUCTOR(T);  };
 #else
    //If no intrinsic is available you trust the programmer knows what is doing
    template<class T>

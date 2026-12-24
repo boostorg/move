@@ -76,7 +76,7 @@ struct up_has_trivial_dtor_after_move
 //unique_ptr has a destructor that is not trivial
 BOOST_MOVE_STATIC_ASSERT(!::boost::move_detail::is_trivially_destructible< bml::unique_ptr<int> >::value);
 
-//These results do not need the BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR intrinsic:
+//These results do not need the BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR intrinsic:
 //the deleter and the pointer are scalar types, references or specializations
 BOOST_MOVE_STATIC_ASSERT((up_has_trivial_dtor_after_move<int, void(*)(int*)>::value));
 BOOST_MOVE_STATIC_ASSERT((up_has_trivial_dtor_after_move<int, nontrivial_deleter&>::value));
@@ -89,7 +89,7 @@ BOOST_MOVE_STATIC_ASSERT(!(up_has_trivial_dtor_after_move<int, nontrivial_ptr_de
 BOOST_MOVE_STATIC_ASSERT(!(up_has_trivial_dtor_after_move<int, nontrivial_ptr_deleter&>::value));
 
 //Class types with trivial destructors are detected only with the intrinsic
-#if defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
+#if defined(BOOST_MOVE_PSEUDOBUILTIN_HAS_TRIVIAL_DESTRUCTOR)
 BOOST_MOVE_STATIC_ASSERT((up_has_trivial_dtor_after_move<int, bml::default_delete<int> >::value));
 BOOST_MOVE_STATIC_ASSERT((up_has_trivial_dtor_after_move<int[], bml::default_delete<int[]> >::value));
 BOOST_MOVE_STATIC_ASSERT((up_has_trivial_dtor_after_move<int[2], bml::default_delete<int[2]> >::value));

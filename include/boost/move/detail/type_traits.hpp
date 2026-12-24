@@ -292,10 +292,37 @@
 #   define BOOST_MOVE_HAS_TRIVIAL_CONSTRUCTOR(T) ((__has_trivial_constructor(T) BOOST_MOVE_INTEL_TT_OPTS))
 
 #   if defined(BOOST_GCC) && (BOOST_GCC > 50000)
-#     define BOOST_MOVE_HAS_TRIVIAL_COPY(T) (__is_trivially_constructible(T, const T &))
+#     if (BOOST_GCC < 80000)
+         //GCC 5 and 6 instantiate the definition of the copy constructor in __is_trivially_constructible,
+         //and that is an error if T is a container of move-only elements. GCC 5, 6 and 7 also return true
+         //for an array of elements that are not trivially copyable or movable. __has_trivial_copy and the
+         //nothrow move check do not have these problems, so the intrinsic is used only if they are true
+         //(a trivial move constructor does not throw).
+         template<class T, class U, bool Condition>
+         struct boost_move_tt_is_trivially_constructible_if
+         {
+            static const bool value = __is_trivially_constructible(T, U);
+         };
+
+         template<class T, class U>
+         struct boost_move_tt_is_trivially_constructible_if<T, U, false>
+         {
+            static const bool value = false;
+         };
+
+#        define BOOST_MOVE_HAS_TRIVIAL_COPY(T) \
+            (boost_move_tt_is_trivially_constructible_if<T, const T &, __has_trivial_copy(T)>::value)
+#     else
+#        define BOOST_MOVE_HAS_TRIVIAL_COPY(T) (__is_trivially_constructible(T, const T &))
+#     endif
 #     define BOOST_MOVE_HAS_TRIVIAL_ASSIGN(T) (__is_trivially_assignable(T&, const T &))
 #     if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
-#       define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__is_trivially_constructible(T, T&&))
+#       if (BOOST_GCC < 80000)
+#          define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) \
+               (boost_move_tt_is_trivially_constructible_if<T, T&&, BOOST_MOVE_HAS_NOTHROW_MOVE_CONSTRUCTOR(T)>::value)
+#       else
+#          define BOOST_MOVE_HAS_TRIVIAL_MOVE_CONSTRUCTOR(T) (__is_trivially_constructible(T, T&&))
+#       endif
 #       define BOOST_MOVE_HAS_TRIVIAL_MOVE_ASSIGN(T) (__is_trivially_assignable(T&, T&&))
 #     endif
 #   else

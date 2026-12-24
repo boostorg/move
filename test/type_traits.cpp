@@ -140,6 +140,7 @@ class boost_move_type
 {
    BOOST_MOVABLE_BUT_NOT_COPYABLE(boost_move_type)
    public:
+   boost_move_type(){}
    boost_move_type(BOOST_RV_REF(boost_move_type)){}
    boost_move_type & operator=(BOOST_RV_REF(boost_move_type)){ return *this; }
 };
@@ -1264,6 +1265,95 @@ void test()
 
 }  //namespace void_test
 
+//The traits must not instantiate the definitions of the copy operations: they are
+//an error in a container of move-only elements. Some old compilers have problems with this
+namespace copy_not_instantiated_test
+{
+
+template<class T>
+void copy_element(const T &t)
+{
+   T copy(t);
+   (void)copy;
+}
+
+//Copyable and movable
+template<class T>
+class copymovable_box
+{
+   BOOST_COPYABLE_AND_MOVABLE(copymovable_box)
+   public:
+   copymovable_box() : m_t() {}
+   copymovable_box(const copymovable_box &x) : m_t()
+      { copy_element(x.m_t); }
+   copymovable_box(BOOST_RV_REF(copymovable_box))
+      : m_t() {}
+   copymovable_box & operator=(BOOST_COPY_ASSIGN_REF(copymovable_box) x)
+      { copy_element(x.m_t); return *this; }
+   copymovable_box & operator=(BOOST_RV_REF(copymovable_box))
+      { return *this; }
+
+   private:
+   T m_t;
+};
+
+//Copyable, without move operations
+template<class T>
+class copyable_box
+{
+   public:
+   copyable_box() : m_t() {}
+   copyable_box(const copyable_box &x)
+      : m_t() { copy_element(x.m_t); }
+   copyable_box & operator=(const copyable_box &x)
+      { copy_element(x.m_t); return *this; }
+   private:
+   T m_t;
+};
+
+template<class Box>
+void test_copy()
+{
+   using namespace boost::move_detail;
+   BOOST_MOVE_STATIC_ASSERT((is_copy_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_copy_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_copy_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_copy_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_memmove_copy_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_memmove_copy_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_copyable<Box>::value));
+   //An array is trivially copied only if its elements are
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_copy_constructible<Box[2]>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_move_constructible<Box[2]>::value));
+}
+
+template<class Box>
+void test_move()
+{
+   using namespace boost::move_detail;
+   BOOST_MOVE_STATIC_ASSERT((is_move_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_move_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_move_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_trivially_move_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_memmove_move_constructible<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_memmove_move_assignable<Box>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_swappable<Box>::value));
+}
+
+void test()
+{
+   test_copy< copymovable_box<boost_move_type> >();
+   test_move< copymovable_box<boost_move_type> >();
+   test_copy< copyable_box<boost_move_type> >();
+   test_move< copyable_box<boost_move_type> >();
+}
+
+}  //namespace copy_not_instantiated_test
+
 int main()
 {
    trivially_memcopyable_test::test();
@@ -1292,5 +1382,6 @@ int main()
    is_nothrow_constructible_assignable_test::test();
    array_nothrow_test::test();
    void_test::test();
+   copy_not_instantiated_test::test();
    return boost::report_errors();
 }

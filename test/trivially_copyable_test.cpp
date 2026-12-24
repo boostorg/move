@@ -22,7 +22,7 @@
 
 //Without compiler intrinsics the Boost.Move traits fall back to is_pod, which is
 //false for any class type, so the checks are only meaningful when intrinsics exist.
-#if defined(BOOST_MOVE_HAS_TRIVIAL_COPY) && defined(BOOST_MOVE_HAS_TRIVIAL_ASSIGN) && defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
+#if defined(BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR) && defined(BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN) && defined(BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR)
 
 namespace bml = ::boost::movelib;
 
@@ -51,7 +51,7 @@ BOOST_MOVE_STATIC_ASSERT(is_trivially_copyable<bml::inverse<bml::negate<trivial_
 BOOST_MOVE_STATIC_ASSERT(is_trivially_copyable<bml::antistable<trivial_comp> >::value);
 BOOST_MOVE_STATIC_ASSERT(is_trivially_copyable<bml::antistable<bml::inverse<trivial_comp> > >::value);
 
-#endif   //BOOST_MOVE_HAS_TRIVIAL_COPY && BOOST_MOVE_HAS_TRIVIAL_ASSIGN && BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR
+#endif   //BOOST_MOVE_HAS_TRIVIAL_COPY_CONSTRUCTOR && BOOST_MOVE_HAS_TRIVIAL_COPY_ASSIGN && BOOST_MOVE_HAS_TRIVIAL_DESTRUCTOR
 
 int main()
 {

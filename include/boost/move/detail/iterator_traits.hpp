@@ -51,6 +51,17 @@ struct contiguous_iterator_tag;
 
 BOOST_MOVE_STD_NS_END
 
+//The primary std::iterator_traits can be tested with a type that is not an iterator:
+//it has no members, instead of giving a hard error. Before C++17 this depends on the
+//standard library.
+//C++03 is not included as the value type of these iterators is obtained with decltype
+#if   (BOOST_CXX_VERSION >= 201703L)\
+   || (defined(_LIBCPP_VERSION) && (BOOST_CXX_VERSION >= 201103L))\
+   || (defined(BOOST_LIBSTDCXX_VERSION) && (BOOST_LIBSTDCXX_VERSION >= 50000) && (BOOST_CXX_VERSION >= 201103L))\
+   || (defined(BOOST_DINKUMWARE_STDLIB) && defined(_MSC_VER) && (_MSC_VER >= 1900))
+#  define BOOST_MOVE_HAS_SFINAE_FRIENDLY_STD_ITERATOR_TRAITS
+#endif
+
 #include <boost/move/detail/std_ns_end.hpp>
 
 //Boost.Iterator traversal tags. The categories of Boost.Iterator iterators
@@ -347,11 +358,11 @@ struct iterator_traits_impl<Iterator, true, false>
 //read directly, without deriving from std::iterator_traits: if std::iterator_traits is not
 //defined in this translation unit (<iterator> is not included), it is an incomplete type
 //and the test fails without an error. A type that has a std::iterator_traits specialization
-//is declared with it, so the result does not depend on the point of use. Before C++17 the
-//primary std::iterator_traits of a class without member types can give a hard error, so
-//these iterators have no traversal (void). Types with a member value_type are not read:
+//is declared with it, so the result does not depend on the point of use. If the primary
+//std::iterator_traits of a class without member types can give a hard error, these
+//iterators have no traversal (void). Types with a member value_type are not read:
 //the C++20 primary template deduces their category only if it is defined.
-#if BOOST_CXX_VERSION >= 201703L
+#if defined(BOOST_MOVE_HAS_SFINAE_FRIENDLY_STD_ITERATOR_TRAITS)
 
 template<class T>
 struct has_std_iter_concept

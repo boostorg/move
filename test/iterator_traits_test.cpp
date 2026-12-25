@@ -618,8 +618,9 @@ int main()
    test_contiguous_traversal<int*>();
    test_contiguous_traversal<const volatile int*>();
    test_no_traversal<no_member_types_iterator>();
-   //Before C++17 the std::iterator_traits specialization of an iterator without member types is not read
-   #if BOOST_CXX_VERSION >= 201703L
+   //The std::iterator_traits specialization of an iterator without member types is read only if
+   //testing the primary template can't give a hard error
+   #if defined(BOOST_MOVE_HAS_SFINAE_FRIENDLY_STD_ITERATOR_TRAITS)
    test_bidirectional_traversal<traits_only_iterator>();
    test_random_access_traversal<traits_concept_only_iterator>();
    #else

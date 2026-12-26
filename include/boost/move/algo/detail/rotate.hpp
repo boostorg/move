@@ -69,19 +69,28 @@ RandIt rotate_gcd(RandIt first, RandIt middle, RandIt last)
    }
    else{
       const size_type length = size_type(last - first);
-      const RandIt it_gcd(first + gcd(length, middle_pos));
-      for( RandIt it_i(first)
-         ; it_i != it_gcd
-         ; ++it_i){
+      const size_type right_len = size_type(length - middle_pos);
+      const size_type cycles = gcd(length, middle_pos);
+      RandIt it_i(first);
+      for(size_type i = 0; i != cycles; ++i, ++it_i){
          value_type temp(boost::move(*it_i));
          RandIt it_j = it_i;
-         RandIt it_k = it_j+middle_pos;
+         RandIt it_k = it_j + middle_pos;
+         //k is the position of it_k. A distance between iterators would need
+         //a division by the size of the element in each step
+         size_type k = size_type(i + middle_pos);
          do{
             *it_j = boost::move(*it_k);
             it_j = it_k;
-            size_type const left = size_type(last - it_j);
-            it_k = left > middle_pos ? it_j + middle_pos : first + middle_pos - left;
-         } while(it_k != it_i);
+            if(k < right_len){
+               k = size_type(k + middle_pos);
+               it_k += middle_pos;
+            }
+            else{
+               k = size_type(k - right_len);
+               it_k -= right_len;
+            }
+         } while(k != i);
          *it_j = boost::move(temp);
       }
    }

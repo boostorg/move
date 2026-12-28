@@ -1354,6 +1354,81 @@ void test()
 
 }  //namespace copy_not_instantiated_test
 
+namespace pair_nothrow_test {
+
+struct throwing_copy
+{
+   throwing_copy(){}
+   throwing_copy(const throwing_copy &){}
+   throwing_copy & operator=(const throwing_copy &){  return *this;  }
+   #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   throwing_copy(throwing_copy &&) BOOST_NOEXCEPT {}
+   throwing_copy & operator=(throwing_copy &&) BOOST_NOEXCEPT {  return *this;  }
+   #endif
+};
+
+struct throwing_move
+{
+   throwing_move(){}
+   throwing_move(const throwing_move &){}
+   throwing_move & operator=(const throwing_move &){  return *this;  }
+};
+
+#if !defined(BOOST_NO_CXX11_NOEXCEPT)
+
+//The move operations of std::pair are conditionally noexcept, so both results must be the same
+template<class P>
+void test_same_as_noexcept()
+{
+   using namespace boost::move_detail;
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_constructible<P>::value == noexcept(P(declval<P>()))));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_assignable<P>::value == noexcept(declval<P&>() = declval<P>())));
+}
+
+#endif
+
+void test()
+{
+   using namespace boost::move_detail;
+   typedef std::pair<int, int>            ints;
+   typedef std::pair<int, throwing_copy>  copies;
+   typedef std::pair<throwing_move, int>  moves;
+
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_copy_constructible<ints>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_copy_assignable<ints>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_constructible<ints>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_assignable<ints>::value));
+
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_constructible<copies>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_assignable<copies>::value));
+
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_constructible<moves>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_assignable<moves>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_constructible<moves>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_assignable<moves>::value));
+
+   //The assignment of a pair with a const member is deleted
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_assignable<std::pair<const int, int> >::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_assignable<std::pair<int, const int> >::value));
+
+   //A reference member assigns the referenced object
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_copy_assignable<std::pair<int&, int> >::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_copy_assignable<std::pair<throwing_copy&, int> >::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_assignable<std::pair<throwing_copy&, int> >::value));
+
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_constructible<copies>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_assignable<copies>::value));
+   test_same_as_noexcept<ints>();
+   test_same_as_noexcept<copies>();
+   test_same_as_noexcept<moves>();
+   test_same_as_noexcept<std::pair<int&, int> >();
+   test_same_as_noexcept<std::pair<ints, copies> >();
+   #endif
+}
+
+}  //namespace pair_nothrow_test
+
 int main()
 {
    trivially_memcopyable_test::test();
@@ -1363,6 +1438,7 @@ int main()
    pod_template_move_test::test();
    pod_template_copy_test::test();
    std_pair_test::test();
+   pair_nothrow_test::test();
    is_nothrow_swappable_test::test();
    is_adl_swappable_test::test();
    is_unsigned_test::test();

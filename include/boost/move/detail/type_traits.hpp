@@ -2697,6 +2697,72 @@ struct is_trivially_destructible<std::pair<A,B> >
                                        pair_member_trait< ::boost::move_detail::is_trivially_destructible, B, true>::value;
 };
 
+//A pair does the operation on each member, so the operation does not throw if the operations of the
+//members do not throw. The standard does not declare the copy assignment of std::pair as noexcept,
+//and without noexcept the members are the only source of information.
+template<class A, class B>
+struct is_nothrow_copy_constructible<std::pair<A,B> >
+{
+   BOOST_STATIC_CONSTEXPR bool value = pair_member_trait< ::boost::move_detail::is_nothrow_copy_constructible, A, true>::value &&
+                                       pair_member_trait< ::boost::move_detail::is_nothrow_copy_constructible, B, true>::value;
+};
+
+//The assignment assigns through a reference member and is deleted if a member is const
+template<class A, class B>
+struct is_nothrow_copy_assignable<std::pair<A,B> >
+{
+   typedef typename remove_reference<A>::type a_type;
+   typedef typename remove_reference<B>::type b_type;
+   BOOST_STATIC_CONSTEXPR bool value = !is_const<a_type>::value && !is_const<b_type>::value &&
+                                       ::boost::move_detail::is_nothrow_copy_assignable<a_type>::value &&
+                                       ::boost::move_detail::is_nothrow_copy_assignable<b_type>::value;
+};
+
+#if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+
+//std::pair does not know move emulation, so its members are copied
+template<class A, class B>
+struct is_nothrow_move_constructible<std::pair<A,B> >
+   : ::boost::move_detail::is_nothrow_copy_constructible<std::pair<A,B> >
+{};
+
+template<class A, class B>
+struct is_nothrow_move_assignable<std::pair<A,B> >
+   : ::boost::move_detail::is_nothrow_copy_assignable<std::pair<A,B> >
+{};
+
+#else
+
+template<class A, class B>
+struct is_nothrow_move_constructible<std::pair<A,B> >
+{
+   BOOST_STATIC_CONSTEXPR bool value = pair_member_trait< ::boost::move_detail::is_nothrow_move_constructible, A, true>::value &&
+                                       pair_member_trait< ::boost::move_detail::is_nothrow_move_constructible, B, true>::value;
+};
+
+//The move assignment copies the object of an lvalue reference member
+template<class T, bool = is_reference<T>::value>
+struct is_nothrow_pair_member_move_assignable
+{
+   BOOST_STATIC_CONSTEXPR bool value = !is_const<T>::value && ::boost::move_detail::is_nothrow_move_assignable<T>::value;
+};
+
+template<class T>
+struct is_nothrow_pair_member_move_assignable<T, true>
+{
+   typedef typename remove_reference<T>::type type;
+   BOOST_STATIC_CONSTEXPR bool value = !is_const<type>::value && ::boost::move_detail::is_nothrow_copy_assignable<type>::value;
+};
+
+template<class A, class B>
+struct is_nothrow_move_assignable<std::pair<A,B> >
+{
+   BOOST_STATIC_CONSTEXPR bool value = is_nothrow_pair_member_move_assignable<A>::value &&
+                                       is_nothrow_pair_member_move_assignable<B>::value;
+};
+
+#endif
+
 template <class T1, class T2>
 struct is_class< std::pair<T1, T2> >
 //This specialization is needed to avoid instantiation of pair in

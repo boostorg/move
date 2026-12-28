@@ -1172,6 +1172,49 @@ struct throwing_from_int
    throwing_from_int &operator=(int);
 };
 
+//The copy and move traits are specialized for this type
+struct specialized
+{
+   specialized();
+   specialized(const specialized &);
+   specialized &operator=(const specialized &);
+};
+
+struct several_args
+{
+   several_args() BOOST_NOEXCEPT;
+   several_args(int, int) BOOST_NOEXCEPT;
+   several_args(int, int, int);
+   several_args(int, int*) BOOST_NOEXCEPT;
+   several_args(int*, int);
+   several_args(int, int, int, int, int, int, int, int, int*) BOOST_NOEXCEPT;
+   several_args(int*, int, int, int, int, int, int, int, int);
+};
+
+struct throwing_default
+{
+   throwing_default();
+};
+
+}  //namespace is_nothrow_constructible_assignable_test
+
+namespace boost {
+namespace move_detail {
+
+template<>
+struct is_nothrow_copy_constructible< ::is_nothrow_constructible_assignable_test::specialized>
+{  static const bool value = true;  };
+
+template<>
+struct is_nothrow_move_constructible< ::is_nothrow_constructible_assignable_test::specialized>
+{  static const bool value = true;  };
+
+}  //namespace move_detail {
+}  //namespace boost {
+
+namespace is_nothrow_constructible_assignable_test
+{
+
 void test()
 {
    using boost::move_detail::is_nothrow_constructible;
@@ -1184,6 +1227,33 @@ void test()
    #endif
    BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<throwing_from_int, int>::value));
    BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<nothrow_from_int, int*>::value));
+   //Copy and move construction use their traits, also if noexcept is not available
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<int, int>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<int, const int &>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<specialized, specialized>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<specialized, const specialized &>::value));
+   #if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<specialized, boost::rv<specialized> >::value));
+   #endif
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<int&, int&>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<int&, const int&>::value));
+   #endif
+   //Zero and several arguments
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<int, int, int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<throwing_default>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<throwing_from_int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<several_args, int, int, int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<several_args, int*, int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<several_args, int*, int*>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<several_args, int*, int, int, int, int, int, int, int, int>::value));
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<several_args>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<several_args, int, int>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<several_args, int, int*>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_constructible<several_args, int, int, int, int, int, int, int, int, int*>::value));
+   #endif
    //A cast is not a construction
    BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_constructible<std::size_t, int*>::value));
 

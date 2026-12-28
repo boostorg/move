@@ -2094,38 +2094,176 @@ BOOST_MOVE_ITERATE_0TO9(BOOST_MOVE_IS_CONSTRUCTIBLE_N)
 //////////////////////////////////////
 //    is_nothrow_constructible
 //////////////////////////////////////
-//T can be constructed from one argument of type U and the construction cannot throw.
+//T can be constructed from the arguments and the construction cannot throw. Without variadic
+//templates up to nine arguments are supported.
 //Without an intrinsic and without the noexcept operator the result is not known and
-//the value is false.
-#if !defined(BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE) && !defined(BOOST_NO_CXX11_NOEXCEPT)
+//the value is false, except for the default, copy and move constructions, which use their own
+//traits. The copy and move traits are always used, because a type can specialize them.
+#if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
 
-template<class T, class U, bool = is_constructible<T, U>::value>
+#if defined(BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE)
+
+template<class T, class ...Args>
+struct is_nothrow_constructible_impl
+{  static const bool value = BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE(T, Args...);  };
+
+#elif !defined(BOOST_NO_CXX11_NOEXCEPT)
+
+template<bool IsConstructible, class T, class ...Args>
 struct is_nothrow_constructible_noexcept
 {  static const bool value = false;  };
 
-template<class T, class U>
-struct is_nothrow_constructible_noexcept<T, U, true>
-{  static const bool value = noexcept(T(::boost::move_detail::declval<U>()));  };
+template<class T, class ...Args>
+struct is_nothrow_constructible_noexcept<true, T, Args...>
+{  static const bool value = noexcept(T(::boost::move_detail::declval<Args>()...));  };
 
-//Since C++20 (P0960) an array can be constructible from an array rvalue, but the
-//functional cast T(u) to an array type is an error: the result is false
-template<class T, std::size_t N, class U>
-struct is_nothrow_constructible_noexcept<T[N], U, true>
+//Since C++20 (P0960) an array can be constructible from other arguments, but the
+//functional cast to an array type is an error: the result is false
+template<class T, class ...Args>
+struct is_nothrow_constructible_impl
+   : is_nothrow_constructible_noexcept
+      <!is_array<T>::value && is_constructible<T, Args...>::value, T, Args...>
+{};
+
+#else
+
+template<class T, class ...Args>
+struct is_nothrow_constructible_impl
 {  static const bool value = false;  };
 
 #endif
 
-template<class T, class U>
+#else //BOOST_NO_CXX11_VARIADIC_TEMPLATES
+
+//Marks an unused argument. It is not void, because void is a valid argument of the trait.
+struct is_nothrow_constructible_unused;
+
+#define BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_CLASSDFLT9 \
+   class P0 = is_nothrow_constructible_unused, class P1 = is_nothrow_constructible_unused,\
+   class P2 = is_nothrow_constructible_unused, class P3 = is_nothrow_constructible_unused,\
+   class P4 = is_nothrow_constructible_unused, class P5 = is_nothrow_constructible_unused,\
+   class P6 = is_nothrow_constructible_unused, class P7 = is_nothrow_constructible_unused,\
+   class P8 = is_nothrow_constructible_unused\
+//
+
+template<class T, BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_CLASSDFLT9, class = is_nothrow_constructible_unused>
+struct is_nothrow_constructible_impl;
+
+#if defined(BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE)
+
+#define BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_N(N) \
+template<class T, BOOST_MOVE_CLASS##N>\
+struct is_nothrow_constructible_impl<T, BOOST_MOVE_TARG##N>\
+{  static const bool value = BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE(T, BOOST_MOVE_TARG##N);  };\
+//
+
+#elif !defined(BOOST_NO_CXX11_NOEXCEPT)
+
+template<bool IsConstructible, class T, BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_CLASSDFLT9, class = is_nothrow_constructible_unused>
+struct is_nothrow_constructible_noexcept
+{  static const bool value = false;  };
+
+//is_constructible ignores a void argument
+#define BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_N(N) \
+template<class T, BOOST_MOVE_CLASS##N>\
+struct is_nothrow_constructible_noexcept<true, T, BOOST_MOVE_TARG##N>\
+{  static const bool value = noexcept(T(BOOST_MOVE_DECLVAL##N));  };\
+\
+template<class T, BOOST_MOVE_CLASS##N>\
+struct is_nothrow_constructible_impl<T, BOOST_MOVE_TARG##N>\
+   : is_nothrow_constructible_noexcept\
+      < !is_array<T>::value && !is_void<P0>::value && is_constructible<T, BOOST_MOVE_TARG##N>::value\
+      , T, BOOST_MOVE_TARG##N>\
+{};\
+//
+
+#else
+
+#define BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_N(N) \
+template<class T, BOOST_MOVE_CLASS##N>\
+struct is_nothrow_constructible_impl<T, BOOST_MOVE_TARG##N>\
+{  static const bool value = false;  };\
+//
+
+#endif
+
+BOOST_MOVE_ITERATE_1TO9(BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_N)
+#undef BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_N
+
+#endif   //BOOST_NO_CXX11_VARIADIC_TEMPLATES
+
+//Copy and move construction. References and arrays do not use the copy and move traits.
+template<class T, class U, bool = !is_reference<T>::value && !is_array<T>::value>
+struct is_nothrow_constructible_one_arg
+   : is_nothrow_constructible_impl<T, U>
+{};
+
+template<class T>
+struct is_nothrow_constructible_one_arg<T, const T &, true>
+   : is_nothrow_copy_constructible<T>
+{};
+
+#if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+
+//Without rvalue references T is the type deduced for an lvalue
+template<class T>
+struct is_nothrow_constructible_one_arg<T, T, true>
+   : is_nothrow_copy_constructible<T>
+{};
+
+template<class T>
+struct is_nothrow_constructible_one_arg<T, ::boost::rv<T>, true>
+   : is_nothrow_move_constructible<T>
+{};
+
+#else
+
+template<class T>
+struct is_nothrow_constructible_one_arg<T, T, true>
+   : is_nothrow_move_constructible<T>
+{};
+
+#endif
+
+#if !defined(BOOST_NO_CXX11_VARIADIC_TEMPLATES)
+
+template<class T, class ...Args>
 struct is_nothrow_constructible
-{
-   #if defined(BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE)
-   static const bool value = BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE(T, U);
-   #elif !defined(BOOST_NO_CXX11_NOEXCEPT)
-   static const bool value = is_nothrow_constructible_noexcept<T, U>::value;
-   #else
-   static const bool value = false;
-   #endif
-};
+   : is_nothrow_constructible_impl<T, Args...>
+{};
+
+#if !defined(BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE) && defined(BOOST_NO_CXX11_NOEXCEPT)
+template<class T>
+struct is_nothrow_constructible<T>
+   : is_nothrow_default_constructible<T>
+{};
+#endif
+
+template<class T, class U>
+struct is_nothrow_constructible<T, U>
+   : is_nothrow_constructible_one_arg<T, U>
+{};
+
+#else
+
+template<class T, BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_CLASSDFLT9>
+struct is_nothrow_constructible
+   : is_nothrow_constructible_impl<T, BOOST_MOVE_TARG9>
+{};
+
+template<class T>
+struct is_nothrow_constructible<T>
+   : is_nothrow_default_constructible<T>
+{};
+
+template<class T, class U>
+struct is_nothrow_constructible<T, U>
+   : is_nothrow_constructible_one_arg<T, U>
+{};
+
+#undef BOOST_MOVE_IS_NOTHROW_CONSTRUCTIBLE_CLASSDFLT9
+
+#endif
 
 //////////////////////////////////////
 //    is_nothrow_assignable

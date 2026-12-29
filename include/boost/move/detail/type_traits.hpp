@@ -450,7 +450,9 @@
 #     define BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY(T, U) __reference_converts_from_temporary(T, U)
 #  endif
 #endif
-#if !defined(BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY) && defined(BOOST_MSVC) && (BOOST_MSVC >= 1950)
+//MSVC 19.50 exposes this intrinsic only in modes newer than C++20.
+#if !defined(BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY) && defined(BOOST_MSVC) \
+   && (BOOST_MSVC >= 1950) && (BOOST_CXX_VERSION > 202002L)
 #  define BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY(T, U) __reference_converts_from_temporary(T, U)
 #endif
 

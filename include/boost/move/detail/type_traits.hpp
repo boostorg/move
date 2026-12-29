@@ -1969,9 +1969,25 @@ struct is_constructible<T, U>
 
 #else
 
+//The "new" expression of the fallback can not create a reference: a reference is
+//constructible from one argument if the argument is convertible to it.
+template<class T, class U, bool = is_reference<T>::value>
+struct is_constructible_one_arg
+   : is_constructible_sfinae<T, U>
+{};
+
+template<class T, class U>
+struct is_constructible_one_arg<T, U, true>
+{  static const bool value = is_convertible<U, T>::value;  };
+
 template<class T, class ...Args>
 struct is_constructible
    : is_constructible_sfinae<T, Args...>
+{};
+
+template<class T, class U>
+struct is_constructible<T, U>
+   : is_constructible_one_arg<T, U>
 {};
 
 #endif   //BOOST_MSVC
@@ -2076,9 +2092,25 @@ struct is_constructible<T, void>
 
 #else
 
+//The "new" expression of the fallback can not create a reference: a reference is
+//constructible from one argument if the argument is convertible to it.
+template<class T, class U, bool = is_reference<T>::value>
+struct is_constructible_one_arg
+   : is_constructible_sfinae<T, U>
+{};
+
+template<class T, class U>
+struct is_constructible_one_arg<T, U, true>
+{  static const bool value = is_convertible<U, T>::value;  };
+
 template<class T, BOOST_MOVE_CLASS9, class V>
 struct is_constructible
    : is_constructible_sfinae<T, BOOST_MOVE_TARG9, V>
+{};
+
+template<class T, class U>
+struct is_constructible<T, U>
+   : is_constructible_one_arg<T, U>
 {};
 
 #endif   //BOOST_MSVC

@@ -1131,6 +1131,19 @@ void test()
    BOOST_MOVE_STATIC_ASSERT(!(is_constructible<from_ptr, int>::value));
    //A cast is not a construction
    BOOST_MOVE_STATIC_ASSERT(!(is_constructible<std::size_t, int*>::value));
+   //References
+   BOOST_MOVE_STATIC_ASSERT(!(is_constructible<int&>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_constructible<int&, int&>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_constructible<const int&, int&>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_constructible<const int&, int>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_constructible<point&, point&>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_constructible<int&, const int&>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_constructible<point&, int&>::value));
+   #if !defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   BOOST_MOVE_STATIC_ASSERT((is_constructible<int&&, int>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_constructible<int&&, int&>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_constructible<int&, int>::value));
+   #endif
    //2, 3, 4, 8 and 9 arguments (the negative cases are the reversed lists)
    BOOST_MOVE_STATIC_ASSERT((is_constructible<point, int, int*>::value));
    BOOST_MOVE_STATIC_ASSERT(!(is_constructible<point, int*, int>::value));

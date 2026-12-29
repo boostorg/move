@@ -292,6 +292,13 @@
    struct forward_type< boost::rv<T> >
    { typedef T type; };
 
+   //The type that BOOST_FWD_REF(U) deduces for U if the argument is boost::move(x) and
+   //x is an object of type T.
+   template< class T>
+   struct move_deduced_type
+      : if_c< ::boost::has_move_emulation_enabled<T>::value, ::boost::rv<T>, T>
+   {};
+
    }}
 
 #else    //BOOST_NO_CXX11_RVALUE_REFERENCES
@@ -514,6 +521,8 @@
    namespace move_detail {
 
    template< class T> struct forward_type { typedef T type; };
+
+   template< class T> struct move_deduced_type { typedef T type; };
 
    }}
    /// @endcond

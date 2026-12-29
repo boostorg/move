@@ -11,8 +11,11 @@
 //////////////////////////////////////////////////////////////////////////////
 #include <boost/move/detail/type_traits.hpp>
 #include <boost/move/core.hpp>
+#include <boost/move/utility_core.hpp>
 #include <boost/core/lightweight_test.hpp>
 #include <utility>
+#include "../example/movable.hpp"
+#include "../example/copymovable.hpp"
 
 //
 //       pod_struct
@@ -1499,6 +1502,46 @@ void test()
 
 }  //namespace pair_nothrow_test
 
+namespace move_deduced_type_test
+{
+
+template<class Expected, class U>
+void check_deduced(BOOST_FWD_REF(U))
+{
+   BOOST_MOVE_STATIC_ASSERT((boost::move_detail::is_same<Expected, U>::value));
+}
+
+//The trait is the type deduced from boost::move
+template<class T>
+void test_type()
+{
+   T x = T();
+   check_deduced<typename boost::move_detail::move_deduced_type<T>::type>(boost::move(x));
+}
+
+void test()
+{
+   using namespace boost::move_detail;
+   test_type<int>();
+   test_type<int*>();
+   test_type<copyable>();
+   test_type<std::pair<int, int> >();
+   movable m;
+   check_deduced<move_deduced_type<movable>::type>(boost::move(m));
+   copy_movable c;
+   check_deduced<move_deduced_type<copy_movable>::type>(boost::move(c));
+
+   #if defined(BOOST_NO_CXX11_RVALUE_REFERENCES)
+   BOOST_MOVE_STATIC_ASSERT((is_same<move_deduced_type<movable>::type, boost::rv<movable> >::value));
+   BOOST_MOVE_STATIC_ASSERT((is_same<move_deduced_type<copy_movable>::type, boost::rv<copy_movable> >::value));
+   #else
+   BOOST_MOVE_STATIC_ASSERT((is_same<move_deduced_type<movable>::type, movable>::value));
+   #endif
+   BOOST_MOVE_STATIC_ASSERT((is_same<move_deduced_type<copyable>::type, copyable>::value));
+}
+
+}  //namespace move_deduced_type_test
+
 int main()
 {
    trivially_memcopyable_test::test();
@@ -1529,5 +1572,6 @@ int main()
    array_nothrow_test::test();
    void_test::test();
    copy_not_instantiated_test::test();
+   move_deduced_type_test::test();
    return boost::report_errors();
 }

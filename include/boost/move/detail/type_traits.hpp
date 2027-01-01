@@ -270,7 +270,10 @@
 //    BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN
 #   if BOOST_MOVE_HAS_TRAIT(is_assignable) && BOOST_MOVE_HAS_TRAIT(is_nothrow_assignable)
 #     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T) (__is_assignable(T&, T&&) && __is_nothrow_assignable(T&, T&&))
-#   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_move_assign)
+//Clang 3.8 and older do not have __is_assignable, and __has_nothrow_move_assign is false for a
+//class without a move assignment operator, even if its copy assignment does not throw. It is used
+//only if the noexcept fallback below is not available.
+#   elif BOOST_MOVE_HAS_TRAIT(has_nothrow_move_assign) && (defined(BOOST_NO_CXX11_NOEXCEPT) || defined(BOOST_NO_CXX11_SFINAE_EXPR))
 #     define BOOST_MOVE_PSEUDOBUILTIN_HAS_NOTHROW_MOVE_ASSIGN(T) __has_nothrow_move_assign(T)
 #   endif
 

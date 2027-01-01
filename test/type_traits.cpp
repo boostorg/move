@@ -1555,6 +1555,36 @@ void test()
 
 }  //namespace move_deduced_type_test
 
+namespace nothrow_move_of_copy_only_test {
+
+//The class has no move operations, so the copy operations are used to move it
+struct nothrow_copy
+{
+   nothrow_copy(const nothrow_copy &) BOOST_NOEXCEPT;
+   nothrow_copy &operator=(const nothrow_copy &) BOOST_NOEXCEPT;
+   ~nothrow_copy();
+};
+
+struct throwing_copy
+{
+   throwing_copy(const throwing_copy &);
+   throwing_copy &operator=(const throwing_copy &);
+   ~throwing_copy();
+};
+
+void test()
+{
+   using namespace boost::move_detail;
+   #if !defined(BOOST_NO_CXX11_NOEXCEPT)
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_constructible<nothrow_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT((is_nothrow_move_assignable<nothrow_copy>::value));
+   #endif
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_constructible<throwing_copy>::value));
+   BOOST_MOVE_STATIC_ASSERT(!(is_nothrow_move_assignable<throwing_copy>::value));
+}
+
+}  //namespace nothrow_move_of_copy_only_test
+
 int main()
 {
    trivially_memcopyable_test::test();
@@ -1586,5 +1616,6 @@ int main()
    void_test::test();
    copy_not_instantiated_test::test();
    move_deduced_type_test::test();
+   nothrow_move_of_copy_only_test::test();
    return boost::report_errors();
 }

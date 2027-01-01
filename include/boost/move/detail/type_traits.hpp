@@ -444,13 +444,13 @@
 
 //BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY(T, U): true if T is a reference type and binding
 //T to an expression of type U binds a temporary (C++23 std::reference_converts_from_temporary).
-//Only defined if a intrinsic is available(GCC 13, Clang 19, MSVC 19.50 and newer).
+//Only defined if an intrinsic is available (GCC 13, Clang 19, MSVC 19.51 and newer).
 #if defined(__has_builtin)
 #  if __has_builtin(__reference_converts_from_temporary)
 #     define BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY(T, U) __reference_converts_from_temporary(T, U)
 #  endif
 #endif
-#if !defined(BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY) && defined(BOOST_MSVC) && (BOOST_MSVC >= 1950)
+#if !defined(BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY) && defined(BOOST_MSVC) && (BOOST_MSVC >= 1951)
 #  define BOOST_MOVE_REFERENCE_CONVERTS_FROM_TEMPORARY(T, U) __reference_converts_from_temporary(T, U)
 #endif
 

@@ -1060,8 +1060,10 @@ Special thanks to:
    use it when they sort or merge contiguous ranges.
 *  Reduced template instantiations of `adaptive_sort`, `adaptive_merge` and `pdqsort`: contiguous
    iterators are processed as raw pointers, and internal helpers depend on fewer template parameters.
-
+*  Reduced the number of comparisons of `adaptive_sort` and `adaptive_merge`, mainly when the data is
+   partially ordered or when one of the merged ranges is much shorter than the other.
 *  Fixed bugs:
+   *  [@https://github.com/boostorg/move/issues/68  Git Issue #68: ['"MSVC 19.50 /std:c++20 compile error"]].
    *  `boost::copy_or_move` overwrote members of a derived class placed in the tail padding of a base
       class subobject when it copied one element with `memmove` (Itanium C++ ABI only).
 
